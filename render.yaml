@@ -8,6 +8,10 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
+      # Required so the SECRET_KEY startup guard (ensure_production_secret) is
+      # enforced: app refuses to boot in production with the dev default key.
+      - key: ENVIRONMENT
+        value: production
       - key: DATABASE_URL
         sync: false
       - key: SECRET_KEY
@@ -32,5 +36,19 @@ services:
         value: careergps-media
       - key: AI_PROVIDER
         sync: false
+      # AI keys must be set in the Render dashboard (sync: false). Without the
+      # matching key the AI endpoints return provider errors at runtime.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-5.1
+      - key: OPENAI_WEB_SEARCH
+        value: "true"
+      - key: OPENAI_MAX_WEB_SEARCHES
+        value: "2"
+      - key: MODEL_COMPARE_PAIR
+        value: "openai:gpt-5.1,openai:gpt-4o-mini"
+      - key: RESOURCE_LINK_CHECK
+        value: "true"
       - key: ANTHROPIC_API_KEY
         sync: false
