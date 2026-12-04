@@ -214,4 +214,3 @@ def test_project_mismatched_storage_reference_cannot_claim_another_model(client,
     assert client.get(f"/projects/{project['id']}", headers=other).json()['model_3d']['url'].endswith('/uploads/unavailable')
     client.post('/portfolio/me/share', headers=auth)
     assert client.get(urls[0]).status_code == 200
-

@@ -59,7 +59,7 @@ Starting commit: `57a26a083b4913aa58eaaa6405480212a138f14a`, on the same integra
 | Frontend lint / production build / npm dependency tree | Passed; same 11 existing lint warnings; bundle warning remains (~1.33 MB / 369 kB gzip) |
 | CI static validation / whitespace | actionlint 1.7.7 passed; `git diff --check` passed |
 
-Node **24.22.3** and Python **3.13** were used. No tests were removed/skipped or educational gates weakened. Two old integration assertions assumed anonymous private-file delivery; they now assert authenticated owner success **and** anonymous denial. The research retry assertion now requires zero retries. Actual GitHub Actions remains pending; PostgreSQL, real providers and Supabase/CDN behavior are not represented as live-qualified.
+Node **24.22.3** and Python **3.13** were used. The original M3 checkout's `node --test src/lib/stl.test.js` command was also attempted and fails with Vitest's missing-suite error: Phase 0 had already migrated that unchanged test file to Vitest. The approved RC instructions use the passing Vitest command above; this is an inherited command incompatibility, not a Phase 1 STL regression. The final committed-range whitespace check caught an extra EOF blank line in the new asset test, removed in a verification follow-up. No tests were removed/skipped or educational gates weakened. Two old integration assertions assumed anonymous private-file delivery; they now assert authenticated owner success **and** anonymous denial. The research retry assertion now requires zero retries. Actual GitHub Actions remains pending; PostgreSQL, real providers and Supabase/CDN behavior are not represented as live-qualified.
 
 ### Phase 1 browser evidence
 
