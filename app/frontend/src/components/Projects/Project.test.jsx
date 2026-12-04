@@ -396,7 +396,7 @@ describe("Project", () => {
             })
         ).toBeInTheDocument();
     });
-    
+
     it("passes dark mode to the project description", async () => {
     const user = userEvent.setup();
 

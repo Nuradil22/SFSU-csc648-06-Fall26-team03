@@ -7,7 +7,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, dev, "feature/**"]
+    branches: [main, dev, "feature/**", "m5/**"]
 
 jobs:
   backend:
@@ -20,6 +20,12 @@ jobs:
       - name: Install dependencies
         working-directory: app/backend
         run: pip install -r requirements-dev.txt
+      - name: Check dependency compatibility
+        working-directory: app/backend
+        run: python -m pip check
+      - name: Ruff
+        working-directory: app/backend
+        run: python -m ruff check .
       - name: Run backend tests with coverage
         working-directory: app/backend
         run: |
@@ -32,10 +38,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: app/frontend/package.json
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
       - name: Install dependencies
         working-directory: app/frontend
-        run: npm ci
+        run: npm ci --engine-strict
       - name: Lint
         working-directory: app/frontend
         run: npm run lint

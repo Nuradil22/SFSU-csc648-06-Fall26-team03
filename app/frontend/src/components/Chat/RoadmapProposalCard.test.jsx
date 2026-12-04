@@ -13,10 +13,13 @@ vi.mock("../Roadmap/RoadmapTimeline", () => ({
 
 const roadmap = {
     title: "Software Engineering Roadmap",
-    steps: [
+    educational: true,
+    offerings: 1,
+    goals: [
         {
+            id: "learn-javascript",
             title: "Learn JavaScript",
-            description: "Study the fundamentals."
+            milestones: [{ id: "study", title: "Study the fundamentals.", completed: false }]
         }
     ]
 };
@@ -83,20 +86,36 @@ describe("RoadmapProposalCard", () => {
         ).toBeInTheDocument();
     });
 
-    it("calls onDecide with approve when Approve is clicked", async () => {
+    it("allows approval for a verified pending draft", async () => {
         const user = userEvent.setup();
         const { message, onDecide } = renderCard();
+        const approve = screen.getByRole("button", { name: "Approve" });
 
-        await user.click(
-            screen.getByRole("button", {
-                name: "Approve"
-            })
-        );
+        expect(approve).toBeEnabled();
+        expect(screen.queryByRole("note")).not.toBeInTheDocument();
+        await user.click(approve);
 
         expect(onDecide).toHaveBeenCalledWith(
             message,
             "approve"
         );
+    });
+
+    it.each([
+        ["unverified", { ...roadmap, educational: false, offerings: 0 }],
+        ["missing verification", { title: roadmap.title, goals: roadmap.goals }]
+    ])("blocks approval but allows rejection for %s drafts", async (_label, proposal) => {
+        const user = userEvent.setup();
+        const { message, onDecide } = renderCard({ proposal });
+        const approve = screen.getByRole("button", { name: "Approve" });
+
+        expect(approve).toBeDisabled();
+        expect(approve).toHaveAccessibleDescription(/can't be approved/);
+        await user.click(approve);
+        expect(onDecide).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
+        await user.click(screen.getByRole("button", { name: "Reject" }));
+        expect(onDecide).toHaveBeenCalledExactlyOnceWith(message, "reject");
     });
 
     it("calls onDecide with reject when Reject is clicked", async () => {

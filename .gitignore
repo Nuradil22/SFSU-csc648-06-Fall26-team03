@@ -88,6 +88,7 @@ logs/
 coverage/
 .nyc_output/
 .pytest_cache/
+app/backend/.coverage
 htmlcov/
 .tox/
 

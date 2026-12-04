@@ -18,7 +18,10 @@ from app.routers import career_chat as cc
 
 from . import openai_fakes
 from .openai_fakes import FakeOpenAI, resource, search_call
-from .test_official_names import BULLETIN, CERT, EDX, pages  # noqa: F401 - fixture
+from .test_official_names import BULLETIN, CERT, EDX
+from .test_official_names import pages as _pages  # noqa: F401 - fixture
+
+pages = _pages
 
 DB_COURSE = resource("Introduction to Database Systems", BULLETIN, code="CSC 675",
                      topics=["SQL", "normalization"], credential="academic_credit",
