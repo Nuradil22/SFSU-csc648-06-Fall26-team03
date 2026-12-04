@@ -29,10 +29,11 @@ logger = logging.getLogger(__name__)
 class AIServiceError(Exception):
     """Analysis could not be completed. `message` is safe to show the student (R10.5)."""
 
-    def __init__(self, message: str, *, unavailable: bool = False):
+    def __init__(self, message: str, *, unavailable: bool = False, attempted: bool = True):
         super().__init__(message)
         self.message = message
         self.unavailable = unavailable
+        self.attempted = attempted
 
 
 # ---------------------------------------------------------------------------
@@ -197,10 +198,10 @@ def _anthropic_guidance(payload: dict) -> tuple[GuidanceContent, str]:
     import anthropic
 
     if not settings.anthropic_api_key:
-        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True)
+        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True, attempted=False)
 
     client = anthropic.Anthropic(
-        api_key=settings.anthropic_api_key, timeout=settings.ai_timeout_seconds, max_retries=2
+        api_key=settings.anthropic_api_key, timeout=settings.ai_timeout_seconds, max_retries=0
     )
     try:
         response = client.beta.messages.parse(
@@ -210,10 +211,8 @@ def _anthropic_guidance(payload: dict) -> tuple[GuidanceContent, str]:
             messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             output_format=GuidanceContent,
             output_config={"effort": "medium"},
-            # If a safety classifier declines, retry server-side on Anthropic's
-            # recommended fallback model instead of failing outright.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            # Refusals return to the caller rather than invoking another model;
+            # any explicit retry must reserve fresh quota first.
         )
     except anthropic.RateLimitError as exc:
         logger.warning("Claude rate limited: %s", exc)
@@ -317,12 +316,12 @@ def _openai_guidance(payload: dict) -> tuple[GuidanceContent, str]:
     import openai
 
     if not settings.openai_api_key:
-        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True)
+        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True, attempted=False)
 
     client = openai.OpenAI(
         api_key=settings.openai_api_key,
         timeout=settings.ai_timeout_seconds,
-        max_retries=2,
+        max_retries=0,
     )
 
     try:
@@ -384,6 +383,6 @@ def generate_guidance(payload: dict) -> tuple[GuidanceContent, str, str]:
     """Returns (guidance, provider name, model name). Raises AIServiceError on failure."""
     provider = settings.ai_provider.lower()
     if provider not in PROVIDERS:
-        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True)
+        raise AIServiceError("AI career guidance is not configured on the server.", unavailable=True, attempted=False)
     content, model_name = PROVIDERS[provider](payload)
     return content, provider, model_name

@@ -22,7 +22,8 @@ from uuid import uuid4
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from .. import ai, models
@@ -1937,9 +1938,10 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
     from openai.lib._parsing._responses import type_to_text_format_param
 
     if not settings.openai_api_key:
-        raise HTTPException(
+        raise AIResponseError(
             status_code=503,
-            detail="OpenAI is not configured on the server."
+            detail="OpenAI is not configured on the server.",
+            usage={"status": "not_attempted"}
         )
 
     domains = research_domains()
@@ -1952,7 +1954,7 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
         api_key=settings.openai_api_key,
         timeout=settings.ai_timeout_seconds,
         # A retried research call can repeat billed searches.
-        max_retries=1 if research else 2
+        max_retries=0
     )
 
     fresh = is_fresh(mode, message)
@@ -2159,14 +2161,15 @@ def generate_answer(message, payload, history, roadmap, pending=None, readiness=
         return _answer(make_mock_answer(message, payload)), "mock"
 
     if provider != "anthropic" or not settings.anthropic_api_key:
-        raise HTTPException(
+        raise AIResponseError(
             status_code=503,
             detail=(
                 "Live AI chat is not configured. "
                 "Set AI_PROVIDER=openai with OPENAI_API_KEY, "
                 "or AI_PROVIDER=anthropic with ANTHROPIC_API_KEY, "
                 "on the backend."
-            )
+            ),
+            usage={"status": "not_attempted"}
         )
 
     try:
@@ -2174,7 +2177,8 @@ def generate_answer(message, payload, history, roadmap, pending=None, readiness=
 
         client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            timeout=settings.ai_timeout_seconds
+            timeout=settings.ai_timeout_seconds,
+            max_retries=0
         )
 
         revising = can_revise(mode, roadmap, pending) and (readiness or {}).get("ready", True)
@@ -2261,8 +2265,9 @@ USAGE_CHAT = "chat"                   # ordinary chat message
 USAGE_CHAT_ROADMAP = "chat_roadmap"   # roadmap explicitly requested in chat
 USAGE_AUTO_ROADMAP = "auto_roadmap"   # roadmap generated when the page opened
 
-CHAT_KINDS = (USAGE_CHAT, USAGE_CHAT_ROADMAP)
-ROADMAP_KINDS = (USAGE_CHAT_ROADMAP, USAGE_AUTO_ROADMAP)
+USAGE_GUIDANCE = "guidance"
+CHAT_KINDS = (USAGE_CHAT, USAGE_CHAT_ROADMAP, USAGE_GUIDANCE)
+ROADMAP_KINDS = (USAGE_CHAT_ROADMAP, USAGE_AUTO_ROADMAP, USAGE_GUIDANCE)
 
 
 def _usage_since(db, portfolio_id, kinds, window: timedelta) -> int:
@@ -2273,6 +2278,7 @@ def _usage_since(db, portfolio_id, kinds, window: timedelta) -> int:
         .where(
             models.AIUsageEvent.portfolio_id == portfolio_id,
             models.AIUsageEvent.kind.in_(kinds),
+            or_(models.AIUsageEvent.status.is_(None), models.AIUsageEvent.status != "not_attempted"),
             models.AIUsageEvent.created_at >= since
         )
     ) or 0
@@ -2286,7 +2292,7 @@ def enforce_limits(db, portfolio_id, kind):
             raise HTTPException(
                 status_code=429,
                 detail=(
-                    f"You've reached the limit of {limit} assistant messages "
+                    f"This request would exceed the limit of {limit} assistant call units "
                     "per hour. Please try again later."
                 )
             )
@@ -2297,7 +2303,7 @@ def enforce_limits(db, portfolio_id, kind):
             raise HTTPException(
                 status_code=429,
                 detail=(
-                    f"You've reached the limit of {limit} roadmap generations "
+                    f"This request would exceed the limit of {limit} roadmap/analysis calls "
                     "per day. Please try again tomorrow."
                 )
             )
@@ -2317,20 +2323,52 @@ def _usage_event(portfolio_id, kind, provider, answer=None):
     )
 
 
+def reserve_usage(db, portfolio_id, requests):
+    try:
+        db.execute(update(models.Portfolio).where(models.Portfolio.id == portfolio_id)
+                   .values(updated_at=models.Portfolio.updated_at).execution_options(synchronize_session=False))
+        events = []
+        for kind, provider in requests:
+            enforce_limits(db, portfolio_id, kind)
+            event = _usage_event(portfolio_id, kind, provider, {"status": "reserved"})
+            db.add(event)
+            db.flush()
+            events.append(event)
+        db.commit()
+        return events
+    except HTTPException:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        raise HTTPException(503, "AI capacity could not be reserved. Try again later.") from None
+
+
+def finish_usage(db, event, answer=None, provider=None):
+    answer = answer or {}
+    event.status = answer.get("status") or "completed"
+    event.web_searches = answer.get("web_searches") or 0
+    event.input_tokens = answer.get("input_tokens")
+    event.output_tokens = answer.get("output_tokens")
+    if provider:
+        event.provider = str(provider)[:20]
+    db.commit()
+
+
 def run_generation(db, portfolio_id, kind, *args, **kwargs):
     """generate_answer, recording a usage event even when the call fails (a
     failed call may still be billed and still counts toward the limits)."""
+    event, = reserve_usage(db, portfolio_id, [(kind, settings.ai_provider.lower())])
     try:
         answer, provider = generate_answer(*args, **kwargs)
-    except HTTPException as exc:
+    except Exception as exc:
         # AIResponseError carries the real usage/status when a response came
         # back; anything else (API error, not configured) is "failed".
         usage = getattr(exc, "usage", None) or {"status": "failed"}
-        db.add(_usage_event(portfolio_id, kind, settings.ai_provider.lower(), usage))
-        db.commit()
+        finish_usage(db, event, usage)
         raise
 
-    db.add(_usage_event(portfolio_id, kind, provider, answer))
+    finish_usage(db, event, answer, provider)
     return answer, provider
 
 

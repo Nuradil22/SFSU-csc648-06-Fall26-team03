@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from .. import ai, models, schemas
+from ..config import settings
 from ..database import get_db
 from ..deps import get_current_portfolio
+from .career_chat import USAGE_GUIDANCE, finish_usage, reserve_usage
 
 router = APIRouter(prefix="/guidance", tags=["career guidance"])
 
@@ -25,11 +27,17 @@ def analyze_portfolio(portfolio: models.Portfolio = Depends(get_current_portfoli
             detail="Add some education, skills, experience, or projects before requesting career guidance.",
         )
 
+    event, = reserve_usage(db, portfolio.id, [(USAGE_GUIDANCE, settings.ai_provider.lower())])
     try:
         content, provider, model_name = ai.generate_guidance(payload)
     except ai.AIServiceError as exc:
+        finish_usage(db, event, {"status": "failed" if exc.attempted else "not_attempted"})
         code = status.HTTP_503_SERVICE_UNAVAILABLE if exc.unavailable else status.HTTP_502_BAD_GATEWAY
         raise HTTPException(status_code=code, detail=f"Career analysis could not be completed. {exc.message}")
+    except Exception:
+        finish_usage(db, event, {"status": "failed"})
+        raise
+    finish_usage(db, event, {"status": "completed"}, provider)
 
     guidance = models.CareerGuidance(
         portfolio_id=portfolio.id, provider=provider, model=model_name, **content.model_dump(mode="json")

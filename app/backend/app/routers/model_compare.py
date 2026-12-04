@@ -27,7 +27,7 @@ from ..academic_catalog import (
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_portfolio
-from .career_chat import AIResponseError, _require_ready, _usage_event
+from .career_chat import AIResponseError, _require_ready, finish_usage, reserve_usage
 
 router = APIRouter(prefix="/career", tags=["two-model comparison"])
 
@@ -120,10 +120,10 @@ def _call_openai(question: str, system: str, model: str) -> CompareResponse:
     from openai.lib._parsing._responses import type_to_text_format_param
 
     if not settings.openai_api_key:
-        raise AIResponseError(503, "OpenAI is not configured on the server.")
+        raise AIResponseError(503, "OpenAI is not configured on the server.", usage={"status": "not_attempted"})
 
     client = openai.OpenAI(api_key=settings.openai_api_key,
-                           timeout=settings.ai_timeout_seconds)
+                           timeout=settings.ai_timeout_seconds, max_retries=0)
 
     options = {}
     if _supports_reasoning(model):
@@ -155,10 +155,10 @@ def _call_anthropic(question: str, system: str, model: str) -> CompareResponse:
     import anthropic
 
     if not settings.anthropic_api_key:
-        raise AIResponseError(503, "Anthropic is not configured on the server.")
+        raise AIResponseError(503, "Anthropic is not configured on the server.", usage={"status": "not_attempted"})
 
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key,
-                                 timeout=settings.ai_timeout_seconds)
+                                 timeout=settings.ai_timeout_seconds, max_retries=0)
 
     try:
         response = client.messages.create(
@@ -193,7 +193,7 @@ def _call_provider(provider: str, question: str, system: str, model: str) -> Com
         return _call_openai(question, system, model)
     if provider == "anthropic":
         return _call_anthropic(question, system, model)
-    raise AIResponseError(503, f"Unknown comparison provider '{provider}'.")
+    raise AIResponseError(503, f"Unknown comparison provider '{provider}'.", usage={"status": "not_attempted"})
 
 
 def _validated(rec: ModelRecommendation) -> dict:
@@ -229,33 +229,30 @@ def compare(
     )
 
     pair = compare_pair()
+    reservations = reserve_usage(db, portfolio.id, [(COMPARE_KIND, provider) for provider, _ in pair])
     results = []
 
-    for provider, model in pair:
+    for (provider, model), event in zip(pair, reservations, strict=True):
         label = f"{provider}:{model}"
         try:
             answer = _call_provider(provider, body.question, system, model)
-        except HTTPException as exc:
+        except Exception as exc:
             logger.warning(
                 "Comparison provider failed: %s %s status=%s",
-                provider, model, exc.status_code,
+                provider, model, getattr(exc, 'status_code', 503),
             )
-            db.add(_usage_event(portfolio.id, COMPARE_KIND, provider, {"status": "failed"}))
+            finish_usage(db, event, getattr(exc, "usage", None) or {"status": "failed"})
             results.append({
                 "label": label,
                 "provider": provider,
                 "model": model,
                 "status": "error",
-                "error": exc.detail,
+                "error": exc.detail if isinstance(exc, HTTPException) else "The AI service is unavailable. Please retry later.",
                 "recommendations": [],
             })
             continue
 
-        db.add(_usage_event(
-            portfolio.id, COMPARE_KIND, provider,
-            {"status": "completed",
-             "input_tokens": None, "output_tokens": None},
-        ))
+        finish_usage(db, event, {"status": "completed"})
         results.append({
             "label": label,
             "provider": provider,

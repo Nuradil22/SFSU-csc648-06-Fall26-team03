@@ -241,7 +241,7 @@ def test_roadmap_generation_searches_the_open_web_within_budget(client, auth, re
     assert call["max_tool_calls"] == 3
     assert call["include"] == ["web_search_call.action.sources"]
     assert "WEB RESEARCH" in call["instructions"] and "Coursera" in call["instructions"]
-    assert research.clients[0]["max_retries"] == 1
+    assert research.clients[0]["max_retries"] == 0
 
 
 def test_domain_allowlist_is_sent_and_enforced(client, auth, research, monkeypatch):

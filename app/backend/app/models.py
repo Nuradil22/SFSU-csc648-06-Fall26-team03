@@ -451,7 +451,7 @@ class RoadmapProposal(Base):
 
 
 class AIUsageEvent(Base):
-    """One billed AI call: used for per-student rate limits and cost review.
+    """One AI capacity reservation and outcome, not a provider billing receipt.
 
     Stores counts only, never prompts, messages, or portfolio content.
     """
@@ -464,11 +464,11 @@ class AIUsageEvent(Base):
         index=True,
         nullable=False
     )
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # chat | roadmap
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # chat | chat_roadmap | auto_roadmap | guidance
     provider: Mapped[str] = mapped_column(String(20), nullable=False)
     web_searches: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    # completed | incomplete (cut off) | invalid (unusable output) | failed
-    # (no response, e.g. API error); NULL for rows written before it existed.
+    # reserved | completed | incomplete | invalid | failed | not_attempted
+    # NULL for legacy rows; unknown in-flight allocations conservatively count.
     status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
