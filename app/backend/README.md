@@ -73,7 +73,7 @@ so the frontend has an endpoint to call.
 
 ## Endpoints
 
-Portfolio mutations, owner project reads/writes, guidance, and career APIs require authentication. Public project listing, shared portfolio/project reads, and public-project engagement/revision reads have explicit visibility rules. Comment authors and project owners have different moderation permissions; do not assume every project route is owner-only. Unauthorized private metadata returns 404. Raw uploaded-file reads currently bypass those rules: the Phase 1 gate below is mandatory.
+Portfolio mutations, owner project reads/writes, guidance, and career APIs require authentication. Public project listing, shared portfolio/project reads, and public-project engagement/revision reads have explicit visibility rules. Comment authors and project owners have different moderation permissions; do not assume every project route is owner-only. `GET /uploads/{path}` now resolves authoritative database references and applies the same owner-or-public project policy to file bytes. Private/unknown file requests share a generic 404; invalid bearer credentials return 401. All file responses/errors prohibit caching.
 PATCH bodies are partial: send only the fields you want to change. The table below covers the original API; the running `/docs` and `/openapi.json` are the full route inventory, including `/career/*`, likes/comments, and `/projects/{id}/model/revisions`.
 
 | Method | Path | Req. | Description |
@@ -168,16 +168,20 @@ needs a real migration tool such as Alembic.
 
 See `.env.example` for every setting. For deployment (Render):
 
-- `STORAGE_BACKEND=supabase` plus backend-only Supabase URL/key/bucket settings provide durable storage. The current implementation creates a public bucket: this is an unresolved privacy defect, not an approved production policy. Local Render disk is not durable.
+- `STORAGE_BACKEND=supabase` plus backend-only Supabase URL/key/bucket settings provide durable storage. Reads/uploads require HTTP-verified `public=false` bucket metadata; missing buckets are created privately on upload. Existing public/unverifiable buckets fail closed with 503 and are never automatically changed. Local Render disk is not durable.
 - `AI_PROVIDER=openai` or `anthropic` selects real inference with the matching backend key/model. `mock` is for explicitly labelled synthetic checks, not real AI demonstrations.
 - `FRONTEND_URL` configures share links; `ENVIRONMENT=production` enables the non-default JWT-secret guard.
 - Verify actual dashboard values and provider/model capability separately. Source declarations and `/health` do not prove configuration or provider readiness.
 
-### Mandatory Phase 1 security gate (not implemented in Phase 0)
+### Phase 1 managed files — locally implemented, production gate remains
 
-Local static `/uploads` and current public Supabase objects expose known file URLs even after unpublishing, including history. Metadata authorization and unguessable names do not protect these files. No real onboarding/private uploads or production release should proceed until managed-file delivery is authorized against the owning portfolio, public sharing still works, and unauthorized current/historical/image reads fail. See the [corrected plan](../../milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md).
+`/uploads` is no longer a static mount. The route resolves `ProjectMedia.storage_path`, current model and revision references before calling storage. It reuses the project's owner-or-public policy, binds project IDs encoded in paths to the referencing project, rejects traversal/symlinks, and returns `Cache-Control: private, no-store` plus `Vary: Authorization`, including on errors. Missing/unauthorized objects use generic 404; storage faults use safe 503. MIME types are allowlisted and successful delivery sets `nosniff`. No signed URLs or user JWT query parameters.
 
-Backend-authorized delivery with a private origin is the recommended next step; authenticated viewer loading and STL must be tested together. Signed URLs have a revocation window, and tokens must never override `is_public=false`. No JWT in query strings. Rollback must fail closed, never restore a public bucket or unauthenticated private-file mount. Database additive compatibility alone does not establish safe storage/application rollback.
+Uploaded images need an authoritative storage path. Null-path model/revision rows can recover exact configured legacy URLs because those rows are created only by uploads. URL-only media rows cannot prove storage ownership: managed-looking image URLs are rejected by the external-image endpoint, and ambiguous existing rows fail closed until a separately approved verified backfill. Other external image URLs/project links remain external, not privacy-controlled uploads. No automatic data rewrite or schema migration. See the [implemented compatibility/migration plan](../../milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md).
+
+The existing viewer/image components use the centralized API layer for authorized fetches, cancel stale requests, and release per-session Blob URLs/GLTF resources. New unauthorized requests are denied after unpublishing; already delivered/downloaded content cannot be recalled. Delivery buffers at most the configured larger image/model limit (50 MiB by default) per request: large-model/concurrent-load qualification remains necessary.
+
+Production Supabase policy, old public-origin/CDN URLs, PostgreSQL and deployed behavior remain unverified. Deployment/configuration needs separate approval and compatible backend/frontend sequencing. Rollback must fail closed, never restore public buckets or an unauthenticated private-file mount.
 
 ### Career assistant: automatic roadmaps and live research
 
@@ -197,7 +201,12 @@ Backend-authorized delivery with a private origin is the recommended next step; 
   roadmap) are kept; everything else is dropped server-side.
 - Readiness gates personalized roadmap generation and comparison, not ordinary chat. Education level/field, a career direction, and three skills are required; projects, experience, and certificates are optional. `GET /career/readiness` is authoritative.
 - Educational approval gates reject unverified drafts. A source URL being reachable or two models agreeing is not complete factual verification.
-- Chat/roadmap cost controls include `OPENAI_MAX_WEB_SEARCHES`, `OPENAI_WEB_SEARCH_CONTEXT`, `AI_ROADMAP_GENERATIONS_PER_DAY`, and `AI_CHAT_MESSAGES_PER_HOUR`. Usage events record counts/status rather than content. **Compare and legacy guidance do not yet enforce equivalent pre-call quotas**; SEC-002 remains a Phase 1 blocker before real-provider use.
+- All billable routes share the existing `AIUsageEvent` ledger, keyed by portfolio ID, with rolling-hour/day limits (`AI_CHAT_MESSAGES_PER_HOUR`, `AI_ROADMAP_GENERATIONS_PER_DAY`). `OPENAI_MAX_WEB_SEARCHES`, search context and output caps remain enforced inside the enclosing provider operation.
+  - Ordinary chat: one hourly unit. Chat-requested roadmap: one hourly plus one daily unit in the same event. Automatic roadmap: one daily unit. Legacy guidance: one hourly plus one daily unit, kind `guidance`. Comparison: two hourly units reserved atomically before either provider runs.
+  - A short no-op update of the portfolio row serializes reservation/counting on the database, including separate workers; it preserves `updated_at`. Each event is flushed under that lock and all slots commit before provider work. Lock/database errors fail closed with 503. No new table/column or process-only quota lock.
+  - Validation, readiness, cached/no-op roadmap and quota rejections invoke no provider and add no usage. `reserved` allocations count immediately. Responses update the same rows to `completed`, `incomplete`, `invalid` or `failed`; failures may be billed and still count. Known unconfigured/unsupported adapters use `not_attempted`, excluded from limits. Legacy NULL statuses still count.
+  - A partial comparison counts each attempted provider, including a failed one; a known unconfigured provider releases its slot. Unknown/crashed allocations remain `reserved` and consume their full rolling window, with no automatic refund/retry. This favors bounded spending over availability. Token/search counts are recorded when supplied; unknown counts remain NULL/zero, not invented billing estimates.
+  - SDK automatic retries and the legacy server-side fallback request are disabled so one reserved attempt cannot silently produce additional API requests/models. User retries reserve fresh capacity. Mock operations follow the same limits without real billing. Educational verification/approval and existing readiness gates are unchanged.
 - Answers use `responses.create` with a strict JSON schema, low reasoning
   effort (`OPENAI_REASONING_EFFORT`), and output caps
   (`OPENAI_MAX_OUTPUT_TOKENS_CHAT` / `OPENAI_MAX_OUTPUT_TOKENS_ROADMAP`,

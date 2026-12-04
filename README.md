@@ -35,13 +35,13 @@ Projectory combines student portfolios, interactive 3D projects and revision his
 - `app/backend/app/storage.py`: local/Supabase file operations; currently does not authorize raw file reads.
 - `milestones`: milestone evidence and the existing [M5 release/progress checklist](milestones/m5/DEPLOYMENT_CHECKLIST.md).
 
-Browser pages use the centralized API helper, FastAPI dependencies enforce metadata ownership, and SQLAlchemy persists portfolios/projects/AI state. The viewer loads the model URL and exports the loaded GLTF scene as STL. Portfolio-wide `is_public` is the visibility authority; do not add independent project visibility flags. Raw uploaded-file URLs currently bypass that policy: see the Phase 1 gate below.
+Browser pages use the centralized API helper, FastAPI dependencies enforce ownership, and SQLAlchemy persists portfolios/projects/AI state. The shared viewer fetches managed models through the authorized API, loads a per-session Blob URL and exports the loaded GLTF scene as STL. Portfolio-wide `is_public` remains the only visibility authority. `/uploads` is a database-backed delivery route, not a static directory; managed images and all model revisions receive the same owner-or-public checks.
 
 ## Development Baseline
 
 Use **`m5/integration-rc`**, based on `origin/dev@fc9e2e5`, for subsequent M5 work after Phase 0 review. Do not develop M5 on the older M3 checkout. Source SHAs, integration decisions, issue status, and verification evidence are recorded in the [existing M5 checklist](milestones/m5/DEPLOYMENT_CHECKLIST.md).
 
-Phase 0 integrates PR #25's outstanding educational safeguards, Ian's PR #31 tests, PR #32 compatibility fixes, and M5 release preparation. It does not authorize remote merges, deployment, or Phase 1 implementation.
+Phase 0 integrates PR #25's outstanding educational safeguards, Ian's PR #31 tests, PR #32 compatibility fixes, and M5 release preparation. Phase 1 adds local managed-file authorization and shared pre-call AI reservations. Remote pushes/merges, deployment, production changes and Phase 2 still require separate approval.
 
 ## Deployment
 
@@ -130,7 +130,7 @@ All frontend tests use **Vitest**, including STL and educational helpers. The fo
 - **Real AI:** backend-only `.env`/deployment settings select `AI_PROVIDER`, model IDs, and provider keys. Research requires `AI_PROVIDER=openai` and `OPENAI_WEB_SEARCH=true`; model/account capability and costs must be verified separately.
 - Ordinary chat is available before roadmap readiness. Personalized roadmap generation and comparison consult `GET /career/readiness`: education level and field (including Undecided), career direction, and at least three skills. Projects, work experience, and certificates are optional.
 - Only educational drafts accepted by the backend safeguards may be approved. Rejection remains available for pending unverified or unchecked drafts. A reachable URL or agreement between models is not factual proof.
-- Chat/roadmap limits exist, but compare and legacy guidance quota parity remains a Phase 1 gate before real-provider use.
+- All provider routes reserve capacity before calls using the existing per-portfolio usage ledger. Chat uses one hourly unit; chat-requested roadmaps use one hourly and one daily unit; automatic roadmaps use one daily unit; comparison reserves two hourly units atomically; legacy guidance uses one hourly and one daily unit. In-flight/failed attempts count; validation/readiness/quota rejections do not. SDK retries and automatic fallback calls are disabled. See backend documentation for failure and crash semantics.
 
 ### Troubleshooting
 
@@ -143,9 +143,11 @@ All frontend tests use **Vitest**, including STL and educational helpers. The fo
 
 ## Phase 1 Security / Production Gate
 
-**Do not onboard real students, upload private material, or deploy this Phase 0 RC as though it were production-ready.** Local static `/uploads` and public Supabase objects currently allow known file URLs to bypass portfolio privacy, including old revisions. UUIDs are not authorization.
+**Phase 1 is implemented and verified locally, not deployed or production-qualified. Do not onboard real students or upload private material to production until its storage origin and deployed behavior are verified.** The local broker checks database ownership/public visibility on every new file request and returns `private, no-store`; old share tokens cannot override unpublishing. Supabase reads/uploads reject public or unverifiable buckets and never redirect clients to storage. No production bucket or database was changed.
 
-Phase 1 must protect images/current models/history, preserve legitimate public sharing, respect unpublishing, keep service keys server-side, and verify viewer/STL compatibility. No storage migration has been implemented in Phase 0. See the [corrected security plan](milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md).
+Existing uploaded-image paths and current/historical model references are preserved. URL-only model rows can resolve constrained legacy URLs; URL-only images in managed-storage namespaces are ambiguous and fail closed until an operator verifies/backfills `storage_path`. External image URLs outside those namespaces and ordinary external project links are not private managed files. No schema migration, automatic record rewrite, or file deletion was introduced. See the [implemented design and migration gates](milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md).
+
+The shared viewer and image loader use header-authenticated fetches with cancellation, stale-result suppression, per-session Blob URLs and cleanup. Login/logout, account changes, visibility updates, focus and token expiry invalidate managed asset state. Already downloaded content cannot be recalled; unpublishing denies subsequent unauthorized requests, not bytes already in a viewer/download.
 
 Deployment requires separate approval, secure storage and AI-budget gates, disposable PostgreSQL compatibility checks, dashboard/environment verification, and deliberate backend/frontend sequencing. Rollback must remain fail-closed: never restore public buckets/static private-file delivery to make a broken release appear functional.
 

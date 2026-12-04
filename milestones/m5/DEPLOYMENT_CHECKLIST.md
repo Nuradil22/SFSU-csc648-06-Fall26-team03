@@ -1,6 +1,6 @@
 # M5 Integration, Progress, and Deployment Gates
 
-Updated December 3, 2026. **Phase 0 is implemented and verified locally, pending review. No push, remote merge, deployment, production environment/data/storage change, or Phase 1 implementation is authorized.** This existing checklist is the lightweight source of integration decisions, issue status, verification evidence, and future release gates.
+Updated December 3, 2026. **Phase 1 is implemented and verified locally, pending review. No push, remote merge, deployment, production environment/data/storage change, or Phase 2 is authorized. Production security and actual remote CI remain unverified.** This existing checklist is the source of integration decisions, issue status, verification evidence and release gates.
 
 ## Authoritative development candidate
 
@@ -27,6 +27,70 @@ Updated December 3, 2026. **Phase 0 is implemented and verified locally, pending
 4. **Explicit approval states.** The standard proposal fixture represents a backend-verified draft. Separate component tests cover false and missing educational flags, disabled approval, accessible explanations, and usable rejection. Existing helper tests retain strict true-versus-truthy checks.
 5. **Full backend Ruff without exclusions.** Alias the imported shared `pages` fixture and explicitly retain its public fixture binding. This resolves imported-name shadowing without removing tests, disabling rules, or changing the fixture behavior.
 6. **Keep production separate.** Phase 0 repairs release instructions but implements no private-storage migration and makes no deployment/configuration changes.
+
+## Phase 1 implementation decisions
+
+Starting commit: `57a26a083b4913aa58eaaa6405480212a138f14a`, on the same integration branch/worktree. Phase 1 local security implementation is approved; remote CI, push, deployment, production changes and Phase 2 remain unapproved.
+
+1. Replace static `/uploads` with database-backed owner-or-public delivery. Uploaded images require authoritative `storage_path`; current/revision models can also use constrained configured legacy URLs because their rows are upload-only. User-supplied media URLs never establish storage ownership. Ambiguous URL-only images require verified backfill, not automatic trust. Bind encoded project IDs to the referencing project. Unknown, conflicting or unsafe references fail closed; no data/file rewriting or schema migration.
+2. Extend existing local/Supabase storage reads. Supabase uploads/read delivery require a private bucket, never a redirect/public URL. Public buckets fail closed pending separately authorized operator changes. No generic remote proxy, signed bearer URL, or token in a query string.
+3. Serialize managed references to the backend and reuse centralized frontend fetching. Keep the shared viewer; scope Blob URLs and GLTF cache cleanup to each mounted asset/session, cancel obsolete fetches, hide stale content immediately on session changes, and revalidate on focus/policy changes. Downloaded content cannot be recalled.
+4. Reserve AI capacity using existing usage events and a short database write lock on the portfolio row. Commit reservations before provider work; count in-flight and failed attempts, allocate comparison calls individually, and record provider outcomes in the same reserved rows. Readiness/quota rejections do not create provider usage. No competing quota system or schema columns.
+5. Add failing regression tests first, then run the full suite and two-account/anonymous browser checks with distinct synthetic geometry, images and STL inspection. Acceptance: owner/private and all/public work; other/private and anonymous/private fail, including old URLs after unpublishing; all provider paths reject over-limit work before calls and concurrent reservations cannot oversubscribe.
+
+## Phase 1 local results and progress
+
+- Baseline: `57a26a083b4913aa58eaaa6405480212a138f14a`; same approved branch/worktree. Focused local code commits: `625ec43` (secure file delivery) and `de71a3a` (AI reservations); documentation follows separately. No schema migration, automatic data rewrite, asset deletion, new dependency/framework or competing viewer/AI pipeline.
+- SEC-001 root causes: static byte delivery and public storage origins bypassed correct metadata permissions. `/uploads` now resolves authoritative references and reuses owner-or-public policy; generic 404 for private/unknown files, 401 for invalid bearer auth, safe 503 for storage faults. Cache prevention also covers errors. Symlinks/traversal/project mismatches fail closed.
+- Compatibility trust boundary: uploaded images need `storage_path`; URL-only external media never establishes ownership. Managed-looking image URLs cannot claim orphan objects or deny the real owner's public assets. Ambiguous existing image rows require verified path backfill. Null-path model/revision compatibility is limited to configured legacy origins/buckets and upload-only rows. Files/history are not rewritten. See the M4 migration plan for the tested classification and production procedure.
+- SEC-002 root causes: completion-only counting raced concurrent requests; comparison and legacy guidance bypassed limits; automatic retries/fallback could add unreserved work. Existing `AIUsageEvent` rows now reserve slots under a short database portfolio-row write lock and commit before provider operations. Provider work holds no quota lock. The same rows record outcomes; no duplicate completion events.
+- Accounting: chat = one rolling-hour unit; chat roadmap = one hourly + one rolling-day unit; auto roadmap = one daily unit; guidance = one hourly + one daily unit; comparison atomically reserves two hourly units before either call. Failed attempts count. Known `not_attempted` configuration failures do not; validation/readiness/quota/no-op paths create no usage. Crashed/unknown `reserved` allocations conservatively count until their window expires. Legacy NULL statuses count. SDK retries and requested server-side fallback are disabled; explicit retries need fresh slots. Counts are not provider invoices; unknown token counts stay unknown.
+
+### Phase 1 automated verification
+
+| Check | Final local result |
+|---|---|
+| Backend full suite / coverage | **414 passed / 94.35%** (Phase 0: 327 / 94.21%) |
+| Managed-file security tests | **66 passed**, including 54 access-matrix cases and orphan-claim/project-binding/backfill regressions |
+| AI quota regression tests | **13 passed**, including six simultaneous independent sessions at a two-unit limit, in-flight denial, partial failures, guidance parity and pre-call rejection |
+| Full backend Ruff / Python dependencies | Passed / `pip check` passed |
+| Full frontend Vitest | **170 passed across 18 suites** (Phase 0: 164 / 17) |
+| Focused STL / educational helpers | **9 passed**, included in the full total |
+| Frontend lint / production build / npm dependency tree | Passed; same 11 existing lint warnings; bundle warning remains (~1.33 MB / 369 kB gzip) |
+| CI static validation / whitespace | actionlint 1.7.7 passed; `git diff --check` passed |
+
+Node **24.22.3** and Python **3.13** were used. No tests were removed/skipped or educational gates weakened. Two old integration assertions assumed anonymous private-file delivery; they now assert authenticated owner success **and** anonymous denial. The research retry assertion now requires zero retries. Actual GitHub Actions remains pending; PostgreSQL, real providers and Supabase/CDN behavior are not represented as live-qualified.
+
+### Phase 1 browser evidence
+
+Disposable data only: `/private/tmp/projectory-m5-phase1-browser.3ub8YB`, backend `127.0.0.1:8299`. Owner (`127.0.0.1:5299`), other account (`localhost:5299`) and anonymous (`127.0.0.1:5300`) use isolated origin storage. Registration/project creation/image/model selection, save and new-revision submissions used actual browser forms/handlers and network requests. In-place cache/expiry challenges used the existing frontend auth helpers; they are not keyboard/accessibility certification.
+
+- Owner uploaded a blue sphere assembly (104,752-byte GLB) and orange torus-knot revision (210,104 bytes); both rendered in WebGL with correct historical selection and an uploaded image.
+- Selected v1 STL: **175,084 bytes / 3,500 triangles**. v2: **410,284 bytes / 8,204 triangles**. Actual export handler Blob bytes were inspected while suppressing the synthetic download; binary lengths matched `84 + 50 × triangles`.
+- Other authenticated and anonymous requests to all three private image/current/history URLs returned 404. Public current/history/image rendering passed for both sessions. Unpublishing restored denial for known URLs and the old share token, with `private, no-store`; the owner retained 200 access.
+- In-place account switching, logout and an expired-claim UI challenge removed private canvases/images and displayed safe failures; owner login restored access. A pending STL export was cancelled on logout. The final restarted backend also rejected managed-URL image claiming with 400 while normal private/public viewing worked.
+- Session loading/cancellation/stale responses, rejected auth and persisted-page restoration are covered by frontend regression tests. Genuine signed expired/invalid JWTs, missing/orphaned objects and storage failures are automated API tests. Supabase HTTP/provider behavior is mocked, not production evidence.
+
+These are synthetic engineering meshes, not large real scan/device qualification. Already delivered bytes cannot be recalled. Existing bearer-token revocation/account-abuse hardening remains SEC-003; this phase does not add server-side logout revocation. Private-origin/CDN migration and PostgreSQL/concurrent large-model qualification remain release gates. Recommended Phase 2 remains the design system/navigation/product experience, only after separate authorization; none was started here.
+
+### Exact Phase 1 file manifest and responsibilities
+
+| Paths relative to repository | Purpose |
+|---|---|
+| `app/backend/app/storage.py` | Private-origin I/O, constrained legacy normalization, provenance/project/path checks, bounded reads |
+| `app/backend/app/routers/assets.py` (new), `app/backend/app/main.py` | Authorized delivery and no-store/error policy instead of static serving |
+| `app/backend/app/deps.py` | Invalid JWT subject handling without a 500 |
+| `app/backend/app/schemas.py`, `app/backend/app/routers/projects.py` | Normalize managed output, reject URL-based ownership claims, preserve correct null-path revision identity |
+| `app/backend/app/routers/career_chat.py` | Existing quota ledger reservation/finalization, database serialization and single-attempt chat/roadmap calls |
+| `app/backend/app/routers/model_compare.py`, `app/backend/app/routers/guidance.py` | Shared pre-call capacity, two-model/partial-failure accounting, guidance parity |
+| `app/backend/app/ai.py`, `app/backend/app/models.py` | Non-attempted failure metadata, disable unreserved retry/fallback; document existing ledger statuses (no schema change) |
+| `app/backend/tests/test_managed_assets.py` (new), `app/backend/tests/test_storage.py` | File access/provenance/path/private-origin regressions and disposable backfill checks |
+| `app/backend/tests/test_api.py`, `app/backend/tests/test_collaboration.py` | Preserve owner/history assertions while requiring private-file authorization |
+| `app/backend/tests/test_ai_limits.py` (new), `app/backend/tests/test_career_research.py` | Shared budgets, contention/failure/rejection tests; zero-retry contract |
+| `app/frontend/src/lib/api.js`, `app/frontend/src/lib/useManagedAsset.js` (new), `app/frontend/src/lib/useManagedAsset.test.jsx` (new) | Central header-auth fetch, auth/policy/focus/expiry/restoration invalidation, cancellation and Blob lifecycle tests |
+| `app/frontend/src/components/ModelViewer/ModelViewer.jsx`, `app/frontend/src/components/ModelViewer/AssetImage.jsx` (new) | Reuse viewer/STL with authorized bytes, cache/resource cleanup, managed images and safe failures |
+| `app/frontend/src/components/Projects/project.jsx`, `app/frontend/src/components/Projects/ProjectGallery.jsx`, `app/frontend/src/pages/Dashboard.jsx` | Apply the shared image loader to every managed-image display |
+| `README.md`, `app/backend/README.md`, `AGENTS.md`, `milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md`, `milestones/m5/DEPLOYMENT_CHECKLIST.md` | Actual behavior, accounting, compatibility, issue/progress evidence and unexecuted production gates |
 
 ## Reproducible verification
 
@@ -89,7 +153,7 @@ Services ran only on loopback ports 5199/8199, using a fresh synthetic SQLite da
 | Unverified proposal | Explicitly seeded legacy synthetic draft, not generated verified output: Approve disabled, explanatory notice present, direct API approval returned 409, browser Reject saved Rejected |
 | Progress | Owner API seeded an explicitly manual synthetic roadmap at 50%; browser checkbox saved 100%; 100% remained after logout/login |
 
-The manual roadmap and legacy draft were controlled fixtures, not claims of successful AI generation/verified approval. Real-provider tests and approval of an actually researched roadmap remain outside Phase 0. No full upload/performance/device certification or cross-account browser authorization matrix is claimed. Known private-file exposure remains SEC-001, unchanged.
+The manual roadmap and legacy draft were controlled fixtures, not claims of successful AI generation/verified approval. Real-provider tests and approval of an actually researched roadmap remain outside Phase 0. No full upload/performance/device certification or cross-account browser authorization matrix is claimed. At the end of Phase 0, private-file exposure remained SEC-001; the subsequent Phase 1 implementation/results are recorded above.
 
 Existing backend requirement ranges remain in place; this is not a new fully locked Python dependency graph. A clean install tests the resolved environment, not live-provider factual accuracy. `npm ls --all` may list absent optional platform/browser/coverage peers; no required dependency errors are acceptable.
 
@@ -102,8 +166,8 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | INT-001 integrated baseline | P0 | Locally integrated; pending final Phase 0 review and separately authorized GitHub integration |
 | QA-001 runner/approval fixtures | P0 | Locally resolved: all 17 suites pass; verified/false/missing flags covered without weakening safeguards |
 | QA-002 supported Node / CI | P0 | Local runtime/install/configuration resolved; remote Actions execution pending |
-| SEC-001 private uploaded files/history | P0 | **Open, Phase 1 gate**: known private image/current/history URLs must fail for anonymous/non-owner; owner/public viewer must work |
-| SEC-002 all billable routes limited | P0 | **Open, Phase 1 gate**: apply consistent pre-call quotas to comparison and legacy guidance as well as chat/roadmaps |
+| SEC-001 private uploaded files/history | P0 | **Locally resolved/verified in Phase 1**; production closure blocked on private-origin/CDN, legacy inventory and deployed matrix verification |
+| SEC-002 all billable routes limited | P0 | **Locally resolved/verified in Phase 1**; shared atomic reservations, two-slot comparison, guidance parity; PostgreSQL/real-provider operational qualification still pending |
 | DEP-001 production behind development | P0 | Open; no deployment authorized; prove release SHA and frontend/backend compatibility later |
 | DEP-002 unsafe release/storage advice | P1 | Documentation corrected in Phase 0; operational storage and rollback validation still required in Phase 1/release |
 | DEP-003 canonical provider projects/settings | P1 | Open: confirm dashboards, deployment branches, existing URL, environment and permissions without exposing values |
@@ -130,16 +194,17 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 
 The December 3 audit observed the existing Vercel URL and a Render backend with 32 API paths and no newer career/engagement/revision endpoints. The frontend bundle referenced the expected Render address but lacked corresponding development feature markers. Health returned 200 after an earlier 503; no cause was established. Exact deployed SHAs, dashboard settings, database target, bucket policy, and live providers were not authenticated/verified. Do not treat this historical observation or a liveness response as release approval.
 
-## Mandatory Phase 1 gates — not implemented here
+## Phase 1 local gates and remaining production gates
 
-- [ ] Protect managed images, current models, and every historical revision, including known/legacy object URLs.
-- [ ] Keep `Portfolio.is_public` authoritative; old share tokens cannot override unpublishing.
-- [ ] Use a private storage origin and authorized delivery; do not put JWTs in URLs.
-- [ ] Validate owner/private, anonymous/non-owner denial, public sharing, traversal/orphans, cache/CDN behavior, viewer and STL compatibility.
-- [ ] Close quota gaps for comparison and legacy guidance before real-provider use.
-- [ ] Obtain approval for implementation and any production storage/configuration action separately.
+- [x] Protect managed images/current/history with authoritative references and owner-or-public delivery, including supported legacy forms; ambiguous URL-only images fail closed.
+- [x] Preserve `Portfolio.is_public`; old tokens cannot override unpublishing.
+- [x] Require private origins, header authentication and no-store responses; no static mount, JWT query strings or signed delivery URLs.
+- [x] Verify the local access matrix, orphan/provenance/path/error regressions, browser viewing and STL compatibility.
+- [x] Enforce shared pre-call quotas across chat, roadmaps, comparison and legacy guidance, including concurrency/partial failures.
+- [ ] Qualify actual PostgreSQL, Supabase private-origin/CDN behavior, legacy production inventory, large-model concurrent load and deployed old URLs.
+- [ ] Obtain separate push/deploy/production configuration or backfill approval; run actual remote CI and the deployed matrix before real onboarding.
 
-UUIDs are not a mitigation. Short-lived signed URLs have a revocation window, not immediate revocation. The [corrected storage plan](../m4/PRIVATE_MODEL_MIGRATION_PLAN.md) is a design proposal, not executed migration instructions.
+UUIDs are not authorization. Backend delivery was selected instead of signed URLs to avoid a bearer-link revocation window. The [implemented storage/migration plan](../m4/PRIVATE_MODEL_MIGRATION_PLAN.md) describes actual local behavior and explicitly unexecuted production actions, not blanket migration authorization.
 
 ## GitHub integration steps — require separate approval
 
