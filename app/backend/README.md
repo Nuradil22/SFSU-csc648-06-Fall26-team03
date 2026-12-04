@@ -10,16 +10,17 @@ project media and 3D models, AI career guidance, and public sharing.
 - SQLAlchemy (SQLite for local dev, Postgres/Supabase in deployment via `DATABASE_URL`)
 - JWT auth (PyJWT) with bcrypt password hashing
 - File storage: local disk (dev) or Supabase Storage (deployment)
-- AI: pluggable provider: `mock` (no key needed) or `anthropic` (Claude)
+- AI: `mock`, OpenAI, and Anthropic integrations; educational approval safeguards remain authoritative
+- Supported verification runtime: Python 3.13; frontend Node is pinned in `../frontend/package.json`
+- M5 source SHAs, progress, issues, and release gates: [deployment checklist](../../milestones/m5/DEPLOYMENT_CHECKLIST.md)
 
 ## Setup
 
 ```bash
 cd app/backend
-python3 -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
-pip install -r requirements-dev.txt
-cp .env.example .env           # defaults: local SQLite, local uploads, mock AI
+python3.13 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
 ```
 
 ## Run
@@ -36,10 +37,9 @@ uvicorn app.main:app --reload --port 8000
 
 ```bash
 python scripts/seed_demo.py                     # against the local API
-python scripts/seed_demo.py --api https://careergps-backend-n1uj.onrender.com
 ```
 
-Creates 4 demo students (emails `@example.com`) with 12 projects. Safe to re-run.
+Creates 4 synthetic demo students (emails `@example.com`) with 12 projects. Use only an explicitly isolated local/staging API and disposable data. Do not seed production without separate approval; never use teammates' personal data for verification. Local defaults require no `.env`: SQLite, local uploads, and mock AI. Preserve any existing `careergps.db`; use separate `DATABASE_URL` and `UPLOAD_DIR` values for browser verification.
 
 For the frontend team: see [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md) for sample
 responses, and [schema.sql](schema.sql) for the database schema.
@@ -47,8 +47,12 @@ responses, and [schema.sql](schema.sql) for the database schema.
 ## Test
 
 ```bash
-pytest
+python -m pip check
+python -m ruff check .
+env -u TEST_DATABASE_URL python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=85
 ```
+
+Run from `app/backend` with its activated Python 3.13 `.venv`. On PowerShell, unset `TEST_DATABASE_URL` before the pytest command instead of using `env -u`. Ruff checks the complete backend, including tests and scripts. The imported `pages` pytest fixture retains explicit registration without triggering import-shadowing warnings. The complete frontend verification commands live in the root README and use Vitest, including STL and educational helpers.
 
 Tests use a throwaway SQLite database. To run them against Postgres, set
 `TEST_DATABASE_URL` to a **scratch** database. The tests drop all tables, so never
@@ -69,9 +73,8 @@ so the frontend has an endpoint to call.
 
 ## Endpoints
 
-All `/portfolio/me/*`, `/guidance/*`, and `/projects/*` routes (except public
-`GET /projects`) require a token and only ever touch the caller's own data. Someone else's record ids return 404 (R2.5).
-PATCH bodies are partial: send only the fields you want to change.
+Portfolio mutations, owner project reads/writes, guidance, and career APIs require authentication. Public project listing, shared portfolio/project reads, and public-project engagement/revision reads have explicit visibility rules. Comment authors and project owners have different moderation permissions; do not assume every project route is owner-only. Unauthorized private metadata returns 404. Raw uploaded-file reads currently bypass those rules: the Phase 1 gate below is mandatory.
+PATCH bodies are partial: send only the fields you want to change. The table below covers the original API; the running `/docs` and `/openapi.json` are the full route inventory, including `/career/*`, likes/comments, and `/projects/{id}/model/revisions`.
 
 | Method | Path | Req. | Description |
 |--------|------|------|-------------|
@@ -102,8 +105,9 @@ PATCH bodies are partial: send only the fields you want to change.
 | POST | `/projects/{id}/images/url` | R8.1 | Attach an image by URL |
 | POST | `/projects/{id}/links` | R8.2 | Repo / demo / resource link |
 | DELETE | `/projects/{id}/media/{media_id}` | R8.4 | Remove an image or link |
-| PUT | `/projects/{id}/model` | R15.1–R15.3, R15.5 | Upload/replace 3D model (multipart: `file`) |
-| DELETE | `/projects/{id}/model` | R15.4 | Remove 3D model |
+| PUT | `/projects/{id}/model` | R15.1–R15.3, R15.5 | Upload a new revision (multipart: `file`, optional `version_label`, `change_note`) |
+| GET | `/projects/{id}/model/revisions` | | Revision history for owner/public viewers |
+| DELETE | `/projects/{id}/model` | R15.4 | Remove model and all its revisions |
 | POST | `/guidance` | R10–R13, R14 | Run a new AI analysis of the saved portfolio |
 | GET | `/guidance/latest` | R10.4 | Most recent analysis |
 | GET | `/guidance` | | Past analyses, newest first |
@@ -164,12 +168,16 @@ needs a real migration tool such as Alembic.
 
 See `.env.example` for every setting. For deployment (Render):
 
-- `STORAGE_BACKEND=supabase` plus `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-  The public bucket (`careergps-media`) is created on the first upload if it doesn't
-  exist. Don't use `local` on Render: its disk is wiped on every deploy.
-- `AI_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY` to use Claude. Leave it as
-  `mock` to keep guidance working without a key.
-- `FRONTEND_URL` for share links.
+- `STORAGE_BACKEND=supabase` plus backend-only Supabase URL/key/bucket settings provide durable storage. The current implementation creates a public bucket: this is an unresolved privacy defect, not an approved production policy. Local Render disk is not durable.
+- `AI_PROVIDER=openai` or `anthropic` selects real inference with the matching backend key/model. `mock` is for explicitly labelled synthetic checks, not real AI demonstrations.
+- `FRONTEND_URL` configures share links; `ENVIRONMENT=production` enables the non-default JWT-secret guard.
+- Verify actual dashboard values and provider/model capability separately. Source declarations and `/health` do not prove configuration or provider readiness.
+
+### Mandatory Phase 1 security gate (not implemented in Phase 0)
+
+Local static `/uploads` and current public Supabase objects expose known file URLs even after unpublishing, including history. Metadata authorization and unguessable names do not protect these files. No real onboarding/private uploads or production release should proceed until managed-file delivery is authorized against the owning portfolio, public sharing still works, and unauthorized current/historical/image reads fail. See the [corrected plan](../../milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md).
+
+Backend-authorized delivery with a private origin is the recommended next step; authenticated viewer loading and STL must be tested together. Signed URLs have a revocation window, and tokens must never override `is_public=false`. No JWT in query strings. Rollback must fail closed, never restore a public bucket or unauthenticated private-file mount. Database additive compatibility alone does not establish safe storage/application rollback.
 
 ### Career assistant: automatic roadmaps and live research
 
@@ -187,11 +195,9 @@ See `.env.example` for every setting. For deployment (Render):
   restricts it to a domain allowlist (empty = open web, SFSU preferred).
   Only links returned by that request's search (or already on the student's
   roadmap) are kept; everything else is dropped server-side.
-- Cost controls: `OPENAI_MAX_WEB_SEARCHES` (per request),
-  `OPENAI_WEB_SEARCH_CONTEXT`, `AI_ROADMAP_GENERATIONS_PER_DAY`, and
-  `AI_CHAT_MESSAGES_PER_HOUR` (per student, 429 before any AI call). Each AI
-  call is logged in `ai_usage_events` (counts, tokens, and status only, no
-  content), including failed and cut-off calls.
+- Readiness gates personalized roadmap generation and comparison, not ordinary chat. Education level/field, a career direction, and three skills are required; projects, experience, and certificates are optional. `GET /career/readiness` is authoritative.
+- Educational approval gates reject unverified drafts. A source URL being reachable or two models agreeing is not complete factual verification.
+- Chat/roadmap cost controls include `OPENAI_MAX_WEB_SEARCHES`, `OPENAI_WEB_SEARCH_CONTEXT`, `AI_ROADMAP_GENERATIONS_PER_DAY`, and `AI_CHAT_MESSAGES_PER_HOUR`. Usage events record counts/status rather than content. **Compare and legacy guidance do not yet enforce equivalent pre-call quotas**; SEC-002 remains a Phase 1 blocker before real-provider use.
 - Answers use `responses.create` with a strict JSON schema, low reasoning
   effort (`OPENAI_REASONING_EFFORT`), and output caps
   (`OPENAI_MAX_OUTPUT_TOKENS_CHAT` / `OPENAI_MAX_OUTPUT_TOKENS_ROADMAP`,
