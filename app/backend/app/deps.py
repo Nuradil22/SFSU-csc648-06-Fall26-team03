@@ -30,7 +30,11 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     except PyJWTError:
         raise credentials_exception
 
-    user = db.get(models.User, int(user_id))
+    try:
+        user_id = int(user_id)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=401, detail="Could not validate credentials") from None
+    user = db.get(models.User, user_id)
     if user is None:
         raise credentials_exception
     return user
@@ -68,7 +72,11 @@ def get_optional_portfolio(
             return None
     except PyJWTError:
         return None
-    user = db.get(models.User, int(user_id))
+    try:
+        user_id = int(user_id)
+    except (ValueError, TypeError):
+        return None
+    user = db.get(models.User, user_id)
     if user is None:
         return None
     return ensure_portfolio(db, user)

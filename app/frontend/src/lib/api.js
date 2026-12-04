@@ -17,11 +17,13 @@ export function getCurrentUser() {
 export function saveAuth(data) {
     localStorage.setItem('token', data.access_token);
     localStorage.setItem('user', JSON.stringify(data.user));
+    invalidateAssets();
 }
 
 export function clearAuth() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    invalidateAssets();
 }
 
 // --- Request helper ---
@@ -101,8 +103,11 @@ export function getPortfolioVisibility() {
     return request('/portfolio/me/share', { auth: true });
 }
 
-export function setPortfolioVisibility(isPublic) {
-    return request('/portfolio/me/share', { method: isPublic ? 'POST' : 'DELETE', auth: true });
+export async function setPortfolioVisibility(isPublic) {
+    const result = await request('/portfolio/me/share', { method: isPublic ? 'POST' : 'DELETE', auth: true });
+    invalidateAssets();
+    localStorage.setItem('asset-policy-version', `${Date.now()}-${Math.random()}`);
+    return result;
 }
 
 export function getSharedPortfolio(shareToken) {
@@ -301,4 +306,70 @@ export function uploadModelRevision(projectId, file, changeNote, versionLabel) {
 // provider is reported in that model's status, never fabricated.
 export function compareCareerModels(question) {
     return request('/career/compare', { method: 'POST', body: { question }, auth: true });
+}
+
+let assetVersion = 0;
+const assetListeners = new Set();
+
+let assetExpiry;
+
+function watchAssetExpiry() {
+    clearTimeout(assetExpiry);
+    const token = getToken();
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (Number.isFinite(payload.exp)) {
+            assetExpiry = setTimeout(() => { if (getToken() === token) clearAuth(); }, Math.max(0, Math.min(payload.exp * 1000 - Date.now(), 2147483647)));
+        }
+    } catch {}
+}
+
+export function invalidateAssets() {
+    watchAssetExpiry();
+    assetVersion += 1;
+    assetListeners.forEach(listener => listener());
+}
+
+export function assetSession() {
+    return `${assetVersion}:${getToken() || ''}`;
+}
+
+export function subscribeAssets(listener) {
+    assetListeners.add(listener);
+    watchAssetExpiry();
+    return () => assetListeners.delete(listener);
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('storage', event => {
+        if (!event.key || ['token', 'asset-policy-version'].includes(event.key)) invalidateAssets();
+    });
+    window.addEventListener('focus', invalidateAssets);
+    window.addEventListener('pageshow', event => { if (event.persisted) invalidateAssets(); });
+}
+
+export function isManagedAssetUrl(url) {
+    if (!url) return false;
+    try {
+        const parsed = new URL(url, API_URL);
+        return parsed.origin === new URL(API_URL).origin && parsed.pathname.startsWith('/uploads/');
+    } catch { return false; }
+}
+
+export async function fetchManagedAsset(url, { signal } = {}) {
+    if (!isManagedAssetUrl(url)) throw new Error('Not a managed asset URL.');
+    const target = new URL(url, API_URL);
+    target.search = '';
+    target.hash = '';
+    const token = getToken();
+    const response = await fetch(target.href, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal, cache: 'no-store', credentials: 'omit', redirect: 'error'
+    });
+    if (response.status === 401) clearAuth();
+    if (!response.ok) {
+        throw new Error(response.status === 503 ? 'File storage is unavailable. Try again later.' :
+            'File unavailable or private. Sign in again if your session expired.');
+    }
+    return response.blob();
 }

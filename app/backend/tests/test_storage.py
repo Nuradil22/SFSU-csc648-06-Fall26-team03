@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from httpx import Client, MockTransport, Response
 
 from app import storage
 
@@ -129,6 +130,9 @@ class _FakeHTTP:
             raise item
         return item
 
+    def get(self, url, **kwargs):
+        return self._next()
+
     def post(self, url, **kwargs):
         _FakeHTTP.posts.append((url, kwargs))
         return self._next()
@@ -139,7 +143,7 @@ class _FakeHTTP:
 
 
 def _resp(code, text=""):
-    return SimpleNamespace(status_code=code, text=text, is_error=code >= 400)
+    return SimpleNamespace(status_code=code, text=text, is_error=code >= 400, json=lambda: {"public": False})
 
 
 @pytest.fixture
@@ -156,13 +160,14 @@ def test_supabase_save_creates_missing_bucket_and_retries(fake_http):
         _resp(404, "bucket not found"),
         _resp(200),            # bucket creation
         _resp(200),            # retried upload
+        _resp(200),
     ]
     supa = storage.SupabaseStorage("https://x.supabase.co", "sb_secret_abc", "models")
     url = supa.save("models/a.glb", b"data", "model/gltf-binary")
-    assert url == "https://x.supabase.co/storage/v1/object/public/models/models/a.glb"
-    assert len(_FakeHTTP.posts) == 3
-    assert _FakeHTTP.posts[1][0].endswith("/bucket")
-    assert _FakeHTTP.posts[1][1]["json"]["public"] is True
+    assert url == "http://localhost:8000/uploads/models/a.glb"
+    assert len(_FakeHTTP.posts) == 2
+    assert _FakeHTTP.posts[0][0].endswith("/bucket")
+    assert _FakeHTTP.posts[0][1]["json"]["public"] is False
 
 
 def test_supabase_save_raises_on_unrecoverable_error(fake_http):
@@ -201,3 +206,60 @@ def test_remove_file_swallows_errors_and_skips_none(monkeypatch):
     monkeypatch.setattr(storage, "get_storage", lambda: Broken())
     storage.remove_file("models/a.glb")  # does not raise
     storage.remove_file(None)            # no-op, does not raise
+
+
+@pytest.mark.parametrize('code,public', [(200, True), (200, None), (302, False)])
+def test_supabase_public_or_unverified_bucket_fails_before_object_access(monkeypatch, code, public):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        return Response(code, json={'public': public})
+
+    monkeypatch.setattr(storage.httpx, 'Client', lambda **kwargs: Client(transport=MockTransport(handler), **kwargs))
+    supa = storage.SupabaseStorage('https://owned.supabase.co', 'sb_secret_test', 'private-assets')
+    with pytest.raises(storage.StorageError):
+        supa.read('models/test.glb')
+    with pytest.raises(storage.StorageError):
+        supa.save('models/test.glb', b'model', 'model/gltf-binary')
+    assert calls == ['/storage/v1/bucket/private-assets'] * 2
+
+
+@pytest.mark.parametrize('code', [200, 302, 404, 503])
+def test_supabase_authenticated_bounded_delivery_without_redirects(monkeypatch, code):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if '/bucket/' in request.url.path:
+            return Response(200, json={'public': False})
+        return Response(code, content=b'glTF-private-data', headers={'Location': 'https://untrusted.example/'})
+
+    monkeypatch.setattr(storage.httpx, 'Client', lambda **kwargs: Client(transport=MockTransport(handler), **kwargs))
+    supa = storage.SupabaseStorage('https://owned.supabase.co', 'sb_secret_test', 'private-assets')
+    if code == 200:
+        assert supa.read('models/test.glb') == b'glTF-private-data'
+    else:
+        with pytest.raises(FileNotFoundError if code == 404 else storage.StorageError):
+            supa.read('models/test.glb')
+    assert len(calls) == 2
+    assert str(calls[1].url) == 'https://owned.supabase.co/storage/v1/object/authenticated/private-assets/models/test.glb'
+    assert calls[1].headers['apikey'] == 'sb_secret_test'
+
+
+def test_supabase_oversized_and_malformed_metadata_fail_closed(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, 'max_model_mb', 0)
+    monkeypatch.setattr(settings, 'max_image_mb', 0)
+
+    def handler(request):
+        return Response(200, json={'public': False}) if '/bucket/' in request.url.path else Response(200, content=b'too large')
+
+    monkeypatch.setattr(storage.httpx, 'Client', lambda **kwargs: Client(transport=MockTransport(handler), **kwargs))
+    supa = storage.SupabaseStorage('https://owned.supabase.co', 'sb_secret_test', 'private-assets')
+    with pytest.raises(storage.StorageError):
+        supa.read('models/test.glb')
+    monkeypatch.setattr(storage.httpx, 'Client', lambda **kwargs: Client(transport=MockTransport(lambda request: Response(200, text='not JSON')), **kwargs))
+    with pytest.raises(storage.StorageError):
+        supa.read('models/test.glb')

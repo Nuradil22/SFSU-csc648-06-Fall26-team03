@@ -1,4 +1,6 @@
-import { Component, Suspense, useEffect, useState } from "react";
+import { Component, Suspense, useEffect, useRef, useState } from "react";
+import { assetSession, invalidateAssets } from '../../lib/api';
+import useManagedAsset from '../../lib/useManagedAsset';
 import { exportSceneSTL } from "../../lib/stl";
 import { Box3, Sphere } from "three";
 import { Canvas, useThree } from "@react-three/fiber";
@@ -16,8 +18,20 @@ function Model({ url, onLoaded }) {
 
     useEffect(() => {
         onLoaded(scene);
-        return () => onLoaded(null);
-    }, [scene, onLoaded]);
+        return () => {
+            onLoaded(null);
+            const resources = new Set();
+            scene.traverse(object => {
+                if (object.geometry) resources.add(object.geometry);
+                const materials = Array.isArray(object.material) ? object.material : [object.material];
+                materials.filter(Boolean).forEach(material => {
+                    resources.add(material);
+                    Object.values(material).filter(value => value?.isTexture).forEach(texture => resources.add(texture));
+                });
+            });
+            resources.forEach(resource => resource.dispose());
+        };
+    }, [scene, onLoaded, url]);
 
     useEffect(() => {
         const { camera, controls } = get();
@@ -77,24 +91,36 @@ class ModelErrorBoundary extends Component {
 }
 
 function ModelViewer({ modelUrl }) {
-    return modelUrl ? <LoadedModelViewer key={modelUrl} modelUrl={modelUrl} /> : null;
+    const asset = useManagedAsset(modelUrl);
+    if (!modelUrl) return null;
+    if (asset.loading) return <div className="model-viewer model-viewer-message" role="status">Loading 3D model...</div>;
+    if (asset.error) return <div className="model-viewer model-viewer-message" role="alert">{asset.error} <button onClick={invalidateAssets}>Retry</button></div>;
+    return asset.url ? <LoadedModelViewer key={asset.url} modelUrl={asset.url} sourceUrl={modelUrl} /> : null;
 }
 
-function LoadedModelViewer({ modelUrl }) {
+function LoadedModelViewer({ modelUrl, sourceUrl }) {
     const [scene, setScene] = useState(null);
     const [exporting, setExporting] = useState(false);
     const [exportError, setExportError] = useState("");
+    const active = useRef(true);
+
+    useEffect(() => {
+        active.current = true;
+        return () => { active.current = false; useGLTF.clear(modelUrl); };
+    }, [modelUrl]);
 
     async function downloadSTL() {
         if (!scene || exporting) return;
         setExporting(true);
         setExportError("");
+        const session = assetSession();
         try {
             await new Promise((resolve) => setTimeout(resolve, 30));
+            if (!active.current || session !== assetSession()) return;
             const data = exportSceneSTL(scene);
             const url = URL.createObjectURL(new Blob([data], { type: 'model/stl' }));
             const link = document.createElement('a');
-            const name = decodeURIComponent(new URL(modelUrl, window.location.href).pathname.split('/').pop());
+            const name = decodeURIComponent(new URL(sourceUrl, window.location.href).pathname.split('/').pop());
             link.href = url;
             link.download = `${name.replace(/\.(glb|gltf)$/i, '') || 'scan'}.stl`;
             document.body.appendChild(link);

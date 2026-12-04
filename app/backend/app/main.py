@@ -3,12 +3,12 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from .config import ensure_production_secret, settings
 from .database import Base, engine
 from .migrations import run_additive_migrations
 from .routers import (
+    assets,
     auth,
     career_chat,
     certificates,
@@ -47,13 +47,22 @@ app.add_middleware(
 )
 
 for module in (
-    auth, portfolio, education, skills, experience, certificates, job_preferences, projects, guidance, career_chat, model_compare, public,
+    assets, auth, portfolio, education, skills, experience, certificates, job_preferences, projects, guidance, career_chat, model_compare, public,
 ):
     app.include_router(module.router)
 
 if settings.storage_backend == "local":
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-    app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
+
+
+@app.middleware("http")
+async def private_asset_cache_policy(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/uploads"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Vary"] = ", ".join(sorted(set(response.headers.get("Vary", "").split(", ")) - {""} | {"Authorization"}))
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @app.get("/health")

@@ -182,6 +182,8 @@ def add_image_url(
 ):
     """R8.1: attach an image that's already hosted elsewhere."""
     project = get_owned(db, models.Project, project_id, portfolio)
+    if storage.looks_managed_url(payload.url):
+        raise HTTPException(400, "Upload managed images directly; a file URL does not prove ownership.")
     media = models.ProjectMedia(
         project_id=project.id, media_type="image", display_order=len(project.media), **payload.model_dump()
     )
@@ -255,7 +257,7 @@ def attach_model(
         # Back-fill the previous current model as a revision if no revision
         # row references its stored file yet.
         already = any(
-            r.storage_path == project.model_3d.storage_path
+            (storage.reference_path(r) or r.url) == (storage.reference_path(project.model_3d) or project.model_3d.url)
             for r in project.model_revisions
         )
         if not already:
@@ -302,7 +304,7 @@ def list_model_revisions(
     """All uploaded 3D-model versions, newest first. Readable by anyone who can
     see the project (public portfolio or owner)."""
     project = _get_viewable_project(db, project_id, viewer)
-    current_path = project.model_3d.storage_path if project.model_3d else None
+    current_path = (storage.reference_path(project.model_3d) or project.model_3d.url) if project.model_3d else None
 
     revisions = list(reversed(project.model_revisions))
 
@@ -310,7 +312,7 @@ def list_model_revisions(
     # yet; surface the current model as an implicit "v1" so the history is
     # still complete.
     if project.model_3d and not any(
-        r.storage_path == current_path for r in revisions
+        (storage.reference_path(r) or r.url) == current_path for r in revisions
     ):
         implicit = models.ProjectModelRevision(
             id=0,
@@ -328,7 +330,7 @@ def list_model_revisions(
 
     return [
         schemas.ModelRevisionOut.model_validate(r).model_copy(
-            update={"is_current": r.storage_path == current_path}
+            update={"is_current": (storage.reference_path(r) or r.url) == current_path}
         )
         for r in revisions
     ]

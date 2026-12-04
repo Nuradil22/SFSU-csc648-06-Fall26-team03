@@ -229,7 +229,8 @@ def test_existing_model_gets_implicit_revision_row(client, auth, monkeypatch):
     _upload(client, auth, pid, "new.glb", note="revision after upgrade")
     revisions = client.get(f"/projects/{pid}/model/revisions", headers=auth).json()
     assert [r["version_label"] for r in revisions] == ["v2", "v1"]
-    assert client.get(revisions[1]["url"]).status_code == 200
+    assert client.get(revisions[1]["url"], headers=auth).status_code == 200
+    assert client.get(revisions[1]["url"]).status_code == 404
 
 
 def test_delete_model_removes_all_revisions(client, auth):

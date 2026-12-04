@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import "./Dashboard.css";
+import AssetImage from '../components/ModelViewer/AssetImage';
 import {
     getCurrentUser,
     getMyPortfolio,
@@ -323,7 +324,7 @@ function Dashboard({ darkMode }) {
                                     {recentProjects.map(project => (
                                         <div className="dashboard-project" key={project.id}>
                                             {project.images?.[0]?.url && (
-                                                <img
+                                                <AssetImage
                                                     src={project.images[0].url}
                                                     alt={project.title}
                                                 />

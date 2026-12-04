@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./ProjectGallery.css";
+import AssetImage from '../ModelViewer/AssetImage';
 
 // Controlled: the parent page owns `images`. New images carry their `file` so the
 // page can upload them; images already saved on the server have `saved: true`.
@@ -108,7 +109,7 @@ function ProjectGallery({ images, setImages }) {
                             Remove Image
                         </button>
 
-                            <img src={image.src} alt={image.alt} />
+                            <AssetImage src={image.src} alt={image.alt} />
 
                             <div className="gallery-image-field">
 

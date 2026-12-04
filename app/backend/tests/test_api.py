@@ -120,7 +120,8 @@ def test_projects_media_and_models(client, auth):
 
     img = client.post(f"/projects/{pid}/images", headers=auth, files={"file": ("a.png", PNG, "image/png")}, data={"label": "Circuit"})
     assert img.status_code == 201, img.text
-    assert client.get(img.json()["url"].replace("http://localhost:8000", "")).status_code == 200
+    assert client.get(img.json()["url"].replace("http://localhost:8000", ""), headers=auth).status_code == 200
+    assert client.get(img.json()["url"]).status_code == 404
     assert client.post(f"/projects/{pid}/images", headers=auth, files={"file": ("a.png", b"not an image", "image/png")}).status_code == 400
 
     link = client.post(f"/projects/{pid}/links", headers=auth, json={"label": "Repo", "url": "https://github.com/x/y", "link_type": "GitHub"})

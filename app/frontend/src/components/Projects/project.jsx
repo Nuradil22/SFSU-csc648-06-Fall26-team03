@@ -4,6 +4,7 @@ import ProjectDescription from "./projectDescription";
 import ModelViewer from "../ModelViewer/ModelViewer";
 import ModelRevisions from "./ModelRevisions";
 import ProjectEngagement from "./ProjectEngagement";
+import AssetImage from '../ModelViewer/AssetImage';
 
 function Project({name, date, type, description, images = [], links = [], model, owner, darkMode, children, projectId, canEdit = false}) {
 
@@ -41,9 +42,8 @@ function Project({name, date, type, description, images = [], links = [], model,
                         <div className="project-gallery-track">
                             {images.map((image, index) => (
                                 // gracefully handle not being able to find an image
-                                <a  key ={image.src || index} href={image.src} target="_blank" rel="noopener noreferrer" className="project-gallery-image-link">
-                                    <img src={image.src} alt={image.alt || "project image"} className="project-gallery-image"/>
-                                </a>
+                                <AssetImage key={image.src || index} src={image.src} alt={image.alt || "project image"}
+                                    className="project-gallery-image" linked anchorClassName="project-gallery-image-link" />
                             ))}
                         </div>
                     </section>

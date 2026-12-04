@@ -19,6 +19,8 @@ from pydantic import (
     model_validator,
 )
 
+from . import storage
+
 # ---------------------------------------------------------------------------
 # Shared field types
 # ---------------------------------------------------------------------------
@@ -359,7 +361,21 @@ class LinkMediaCreate(BaseModel):
         return value.lower() if value else None
 
 
-class ImageOut(ORMModel):
+class ManagedAssetOut(ORMModel):
+    allow_external: ClassVar[bool] = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _delivery_url(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            return data
+        values = {field: getattr(data, field) for field in cls.model_fields if hasattr(data, field)}
+        values["url"] = storage.delivery_url(data, external=cls.allow_external)
+        return values
+
+
+class ImageOut(ManagedAssetOut):
+    allow_external: ClassVar[bool] = True
     id: int
     url: str
     label: str | None
@@ -372,7 +388,7 @@ class ProjectLinkOut(ORMModel):
     link_type: str | None
 
 
-class ModelOut(ORMModel):
+class ModelOut(ManagedAssetOut):
     id: int
     url: str
     file_format: str
@@ -381,7 +397,7 @@ class ModelOut(ORMModel):
     created_at: datetime
 
 
-class ModelRevisionOut(ORMModel):
+class ModelRevisionOut(ManagedAssetOut):
     id: int
     version_label: str
     change_note: str | None
