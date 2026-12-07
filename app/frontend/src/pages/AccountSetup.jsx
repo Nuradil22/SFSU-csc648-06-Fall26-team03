@@ -639,10 +639,10 @@ function AccountSetup({ darkMode }) {
                                         {isEditing ? (
                                             <>
                                                 <input type="month" value={exp.endMonth} disabled={exp.current} onChange={(event) => updateEntry(setExperiences, exp.id, "endMonth", event.target.value)} />
-                                                <label className="entry-current">
-                                                    <input type="checkbox" checked={exp.current} onChange={(event) => updateEntry(setExperiences, exp.id, "current", event.target.checked)} />
+                                                <span className="entry-current">
+                                                    <input type="checkbox" checked={exp.current} aria-label="This is ongoing" onChange={(event) => updateEntry(setExperiences, exp.id, "current", event.target.checked)} />
                                                     {" "}This is ongoing
-                                                </label>
+                                                </span>
                                             </>
                                         ) : (
                                             <p className="entry-value">{exp.current ? "Ongoing" : exp.endMonth || "Not provided"}</p>
