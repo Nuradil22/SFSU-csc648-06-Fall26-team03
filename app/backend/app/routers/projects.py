@@ -105,13 +105,22 @@ def create_project(
     return project
 
 
-@router.get("/{project_id}", response_model=schemas.ProjectOut)
+@router.get("/{project_id}", response_model=schemas.ProjectDetailOut)
 def get_project(
     project_id: int,
-    portfolio: models.Portfolio = Depends(get_current_portfolio),
     db: Session = Depends(get_db),
+    viewer: models.Portfolio | None = Depends(get_optional_portfolio),
 ):
-    return get_owned(db, models.Project, project_id, portfolio)
+    """A single project readable by the owner or anyone while its portfolio
+    is public — the dedicated workspace's data source. `is_owner` lets the
+    frontend show management actions without exposing portfolio internals."""
+    project = _get_viewable_project(db, project_id, viewer)
+    return schemas.ProjectDetailOut(
+        **schemas.ProjectOut.model_validate(project).model_dump(),
+        owner_name=project.portfolio.user.name,
+        share_token=project.portfolio.share_token,
+        is_owner=viewer is not None and project.portfolio_id == viewer.id,
+    )
 
 
 @router.patch("/{project_id}", response_model=schemas.ProjectOut)

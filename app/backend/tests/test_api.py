@@ -196,6 +196,37 @@ def test_visibility_discovery_and_owner_isolation(client, auth):
     assert client.get(f"/projects/{pid}", headers=other).status_code == 404
 
 
+def test_project_detail_workspace_authorization(client, auth):
+    """The dedicated workspace's data source: owner-or-public read with an
+    is_owner flag; private metadata stays unprobeable for everyone else."""
+    other = signup(client, email="workspace-other@sfsu.edu")
+    pid = client.post("/projects", headers=auth, json={
+        "title": "Workspace project", "technologies": ["CAD"],
+    }).json()["id"]
+
+    # Private: only the owner can read it; anonymous and other users get 404.
+    assert client.get(f"/projects/{pid}").status_code == 404
+    assert client.get(f"/projects/{pid}", headers=other).status_code == 404
+    own = client.get(f"/projects/{pid}", headers=auth)
+    assert own.status_code == 200 and own.json()["is_owner"] is True
+    assert own.json()["owner_name"]
+
+    # Public: anonymous and other students can read it but are not owners.
+    share = client.post("/portfolio/me/share", headers=auth).json()
+    anon = client.get(f"/projects/{pid}")
+    assert anon.status_code == 200
+    assert anon.json()["is_owner"] is False
+    assert anon.json()["share_token"] == share["share_token"]
+    viewer = client.get(f"/projects/{pid}", headers=other)
+    assert viewer.status_code == 200 and viewer.json()["is_owner"] is False
+
+    # Unpublishing restores denial for everyone but the owner.
+    client.delete("/portfolio/me/share", headers=auth)
+    assert client.get(f"/projects/{pid}").status_code == 404
+    assert client.get(f"/projects/{pid}", headers=other).status_code == 404
+    assert client.get(f"/projects/{pid}", headers=auth).status_code == 200
+
+
 def test_guidance_mock(client, auth):
     assert client.post("/guidance", headers=auth).status_code == 400
     assert client.get("/guidance/latest", headers=auth).status_code == 404

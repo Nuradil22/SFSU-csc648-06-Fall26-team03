@@ -463,6 +463,13 @@ class ProjectSearchOut(ProjectOut):
     share_token: str | None
 
 
+class ProjectDetailOut(ProjectSearchOut):
+    """A single viewable project plus whether the caller owns it, so one
+    workspace can serve owner and permitted public viewers alike."""
+
+    is_owner: bool = False
+
+
 # ---------------------------------------------------------------------------
 # Full portfolio views (R9, R17)
 # ---------------------------------------------------------------------------
