@@ -125,6 +125,19 @@ Starting commit: `f1f39a137d62c7f8c5433d32397b28b0effe587c`. Projects are now fi
 
 **REV-003 concurrency note:** `version_label` defaults to `len(revisions) + 1` computed before commit; two simultaneous uploads could produce duplicate labels (no unique constraint). SQLite single-writer behavior narrows but does not close the window; a unique constraint or conditional insert is the durable fix and remains open.
 
+## Phase 4 student profile — local decisions and results
+
+Starting commit: `0a91a2859d12c2fdb730b04485586ae4f3d65ec1`. The student profile is now the foundation of the dashboard and portfolio identity; no schema migration was needed — all fields used already exist in the backend.
+
+1. **Education integrity (PORT-001).** Degree and major are separate AccountSetup fields round-tripping to `Education.degree`/`Education.major` — previously major was concatenated into the degree string then saved as `null`, losing it. Graduation is now a year+month input stored as first-of-month (a documented storage convention); the year-only → fabricated `YYYY-05-31` mapping is gone. `graduation_date` precision reaching `build_portfolio_payload` is now exact to the month the student entered.
+2. **Profile editing (UX-002).** Headline, bio and career interests (comma-separated, "Undecided" explicitly accepted) are editable in AccountSetup; all were already supported by `PortfolioUpdate` and `build_portfolio_payload`. `hasProfile` includes the new fields so partial historical profiles don't falsely reset to edit mode.
+3. **Photo deferred honestly.** The profile-photo control was a local `URL.createObjectURL` preview that never persisted — a misleading affordance. It is replaced with an initials avatar until a secure managed-asset upload path exists; no insecure upload was shipped.
+4. **Dashboard essentials.** Profile completion now measures essentials only — education, skills, career interests — and names the next missing step ("Next step: add your skills"), so optional certificates/experience/projects no longer count against the student. The overview shows headline and interests; education rows render "degree in major" with month-precision graduation; project cards link to the Phase 3 workspace.
+5. **Portfolio identity.** The owner portfolio banner shows headline and career interests; the shared portfolio already rendered these and is unchanged.
+6. **AI context contract.** `build_portfolio_payload` already carries education (school/degree/major/graduation/coursework), skills, experience, certificates, job preferences (roles/types only), projects and career interests — with name/email/location/photo/salary deliberately excluded. No prompt or provider changes; fixing the PORT-001 data loss means persisted fields now reach the context builder intact.
+7. **Onboarding path.** Signup already routes to `/account/setup`, which opens in edit mode for brand-new accounts; every section is optional, verified with a new student who completed only education, skills and an "Undecided" interest.
+8. **Verification.** 4 new focused tests (`AccountSetup.test.jsx`): separate degree/major rendering, major+month update round-trip, headline/bio/interests save payload, institution validation. Browser: new-student onboarding through save and dashboard; Maya's headline/bio/interests persisted across refresh and re-login; essentials-complete state; mobile 390px no-overflow; dark theme; workspace regression.
+
 ## Reproducible verification
 
 See root README and AGENTS.md for commands and environment safety. Use Python 3.13 in a fresh `.venv`; select the package-pinned Node before a clean `npm ci --engine-strict`.
@@ -205,8 +218,8 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | DEP-002 unsafe release/storage advice | P1 | Documentation corrected in Phase 0; operational storage and rollback validation still required in Phase 1/release |
 | DEP-003 canonical provider projects/settings | P1 | Open: confirm dashboards, deployment branches, existing URL, environment and permissions without exposing values |
 | UX-001 auth mode; UX-004 not-found | P1 | **Locally resolved in Phase 2**: distinct login/signup modes with labels/hints; themed catch-all not-found route tested |
-| UX-002 profile/context fields; PORT-001 education preservation | P1 | Open for profile phase; preserve major/coursework/dates and remove false persistence affordances |
-| UX-003 actionable dashboard; UI-001 design consistency | P1 | **Locally resolved in Phase 2**: centralized tokens/shell applied across all pages; deeper dashboard actionability remains a later product phase |
+| UX-002 profile/context fields; PORT-001 education preservation | P1 | **Locally resolved in Phase 4**: degree/major separate fields, month-precision graduation, headline/bio/interests editable; persisted fields reach `build_portfolio_payload` intact. Profile photo upload deferred — needs a secure managed-asset path; initials avatar shown meanwhile |
+| UX-003 actionable dashboard; UI-001 design consistency | P1 | **Locally resolved in Phases 2 and 4**: centralized tokens/shell across all pages; essentials-based completion with named next step, headline/interests overview, workspace links |
 | PROJ-001 workspace; PROJ-002 metadata/previews | P1 | **Locally resolved in Phase 3**: /projects/:id workspace for owners and permitted viewers; card previews, tags, Open links; conventional projects supported |
 | PROJ-003 partial saves | P1 | **Locally resolved in Phase 3**: staged saves report exact failed steps and route to the edit page with server state reloaded |
 | REV-001 history deletion; REV-002 viewed revision | P1 | **Locally resolved in Phase 3**: remove-model confirms full history deletion; selected vs current indicators and accurate selection verified across upload/refresh |
