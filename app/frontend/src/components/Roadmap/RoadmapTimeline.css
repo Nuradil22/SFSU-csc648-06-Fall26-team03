@@ -23,7 +23,7 @@
     top: 14px;
     bottom: 14px;
     width: 2px;
-    background: #44a8d6;
+    background: var(--color-accent);
 }
 
 .roadmap-goal {
@@ -42,8 +42,8 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #44a8d6;
-    color: white;
+    background: var(--color-accent);
+    color: var(--color-primary-text);
     font-size: 0.85rem;
     font-weight: 600;
     display: flex;
@@ -53,7 +53,7 @@
 }
 
 .roadmap-goal.is-complete .roadmap-node {
-    background: #2e9e5b;
+    background: var(--color-success);
 }
 
 .roadmap-goal-head {
@@ -63,9 +63,9 @@
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
-    border: 1px solid #c9dfea;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #f4f9fc;
+    background: var(--color-info-bg);
     color: inherit;
     font: inherit;
     text-align: left;
@@ -93,7 +93,7 @@
     list-style: none;
     margin: 6px 0 0 14px;
     padding: 0 0 0 16px;
-    border-left: 2px dashed #a9cfe2;
+    border-left: 2px dashed var(--color-accent);
 }
 
 .roadmap-milestone {
@@ -108,7 +108,7 @@
     left: -16px;
     top: 50%;
     width: 12px;
-    border-top: 2px dashed #a9cfe2;
+    border-top: 2px dashed var(--color-accent);
 }
 
 .roadmap-milestone label {
@@ -124,8 +124,8 @@
 }
 
 .app.dark .roadmap-goal-head {
-    background: #22272b;
-    border-color: #3a4a55;
+    background: var(--color-info-bg);
+    border-color: var(--color-border);
 }
 
 /* "Learn" / "Apply" label on milestones of competency goals. */
@@ -141,22 +141,22 @@
 }
 
 .roadmap-step.is-learn {
-    background: #e3f0f8;
-    color: #1f5f80;
+    background: var(--color-info-bg);
+    color: var(--color-primary);
 }
 
 .roadmap-step.is-apply {
-    background: #e5f3ea;
-    color: #2d6b4a;
+    background: var(--color-success-bg);
+    color: var(--color-success);
 }
 
 .app.dark .roadmap-step.is-learn {
-    background: #1f3a4a;
-    color: #b9def5;
+    background: var(--color-info-bg);
+    color: var(--color-accent);
 }
 
 .app.dark .roadmap-step.is-apply {
-    background: #1f3a2c;
+    background: var(--color-success-bg);
     color: #bfe6cf;
 }
 
@@ -164,13 +164,13 @@
 .roadmap-unverified {
   margin: 4px 0 12px;
   padding: 8px 10px;
-  border-left: 3px solid #b7791f;
-  background: #fff8e6;
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-warning-bg);
   font-size: 0.85rem;
-  color: #5c3d00;
+  color: var(--color-warning);
 }
 
 .app.dark .roadmap-unverified {
-  background: #2d2615;
-  color: #f3d9a4;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }

@@ -1,17 +1,17 @@
-/* Revision history for a project's 3D model (M4). Uses the app's accent
-   (#3092c0, from the banner gradient) for the selected version. */
+/* Revision history for a project's 3D model (M4). Selected version uses the
+   shared accent token. */
 
 .model-revisions {
-    margin-top: 10px;
+    margin-top: var(--space-3);
 }
 
 .revision-list {
     list-style: none;
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     max-height: 260px;
     overflow-y: auto;
 }
@@ -22,98 +22,87 @@
     gap: 2px;
     width: 100%;
     text-align: left;
-    border: 1px solid rgba(128, 128, 128, 0.35);
-    border-radius: 8px;
-    padding: 6px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
     background: transparent;
+    color: var(--color-text);
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .revision-item:hover {
-    border-color: rgba(48, 146, 192, 0.7);
+    border-color: var(--color-accent);
 }
 
 .revision-item.selected {
-    border-color: #3092c0;
-    outline: 1px solid #3092c0;
-    background: rgba(48, 146, 192, 0.08);
+    border-color: var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    background: var(--color-info-bg);
 }
 
 .revision-label {
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
 }
 
 .revision-label em {
-    font-weight: 400;
+    font-weight: var(--font-weight-medium);
     font-style: normal;
-    color: #3092c0;
+    color: var(--color-accent);
 }
 
 .revision-meta {
-    font-size: 0.78rem;
-    opacity: 0.65;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-faint);
+    overflow-wrap: anywhere;
 }
 
 .revision-note {
-    font-size: 0.85rem;
-    opacity: 0.9;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .revision-upload {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: var(--space-2);
     align-items: flex-end;
-    margin-top: 8px;
+    margin-top: var(--space-2);
 }
 
 .revision-upload label {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 0.85rem;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
     min-width: 0;
 }
 
 .revision-upload input[type="file"],
 .revision-upload input[type="text"] {
     max-width: 100%;
-    font: inherit;
 }
 
 .revision-upload button {
-    padding: 10px 18px;
+    padding: 0.55rem 1.1rem;
     border: none;
-    border-radius: 6px;
-    background-color: #263b59;
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
 .revision-upload button:hover:not(:disabled) {
-    background-color: #344e73;
+    background: var(--color-primary-hover);
 }
 
 .revision-upload button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-}
-
-.app.dark .revision-upload button {
-    background-color: #3092c0;
-}
-
-.app.dark .revision-upload button:hover:not(:disabled) {
-    background-color: #44a8d6;
-}
-
-.revision-meta,
-.revision-note {
-    overflow-wrap: anywhere;
 }
 
 @media (max-width: 560px) {

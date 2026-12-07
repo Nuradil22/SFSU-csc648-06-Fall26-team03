@@ -16,14 +16,14 @@
 }
 
 .compare-error {
-    color: #b00020;
+    color: var(--color-error);
     font-weight: 600;
     margin: 6px 0;
 }
 
 .app.dark .compare-error,
 .app.dark .compare-rec-issue {
-    color: #ff8a80;
+    color: var(--color-error);
 }
 
 .compare-columns {
@@ -40,7 +40,7 @@
     margin: 0 0 6px;
     font-size: 0.85rem;
     font-family: monospace;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+    border-bottom: 1px solid var(--color-border);
     padding-bottom: 4px;
     overflow-wrap: anywhere;
 }
@@ -77,7 +77,7 @@
 .compare-rec-issue {
     margin: 2px 0;
     font-size: 0.8rem;
-    color: #b00020;
+    color: var(--color-error);
 }
 
 .validation-badge {
@@ -89,25 +89,25 @@
 }
 
 .validation-verified {
-    background: #e6f4ea;
-    color: #137333;
+    background: var(--color-success-bg);
+    color: var(--color-success);
 }
 
 .validation-unverified,
 .validation-title_mismatch {
-    background: #fde7e9;
-    color: #b00020;
+    background: var(--color-error-bg);
+    color: var(--color-error);
 }
 
 .validation-not_applicable {
-    background: #eee;
-    color: #555;
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
 }
 
 .compare-summary {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid rgba(128, 128, 128, 0.3);
+    border-top: 1px solid var(--color-border);
     font-size: 0.88rem;
 }
 

@@ -1,74 +1,165 @@
-.navbar{
-    display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
-    background-color: whitesmoke;
-    padding: 10px;
-    align-items: center;
+.navbar {
     position: sticky;
     top: 0;
     z-index: 1000;
-    background-image: linear-gradient(to right, #ececec, whitesmoke, #ececec);
-    border-bottom: 2px solid;
-    border-image-slice: 1;
-    border-image-source: linear-gradient(to right, #ececec, #3092c0, #ececec);
-
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--nav-height);
+    padding: 0 var(--page-pad);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
 }
 
-.app.dark .navbar{
-    background-image: linear-gradient(to right, #144f72, #0A3D5A, #144f72);
-    border-bottom: solid 1px;
-    border-image-source: linear-gradient(to right, #2E2E2E, #3092c0, #2E2E2E);
-}
-
-#logo{
-    height: 75px;
-    margin: 0;
-}
-
-.nav-btn{
-    background: transparent;
-    font: inherit;
-    font-size: 20px;
-    border: 0;
-    border-radius: 10px;
-    padding: 10px;
-    color: #297ca3;
+.navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     text-decoration: none;
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-lg);
+    letter-spacing: 0.01em;
+}
+
+.navbar-brand:hover {
+    text-decoration: none;
+    color: var(--color-primary);
+}
+
+.navbar-logo {
+    height: 34px;
+    width: auto;
+}
+
+.nav-menu {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: 1;
+}
+
+.nav-link {
+    padding: 0.45rem 0.8rem;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    border: 0;
+    background: transparent;
     cursor: pointer;
 }
 
-.navbar .nav-btn.active{
-    text-shadow: 0 0 10px #3092c0;
-    color: #3092c0;
+.nav-link:hover {
+    color: var(--color-text);
+    background: var(--color-surface-2);
+    text-decoration: none;
 }
 
-.app.dark .nav-btn{
-    color: #3092c0;
+.nav-link.active {
+    color: var(--color-primary);
+    background: var(--color-info-bg);
+    font-weight: var(--font-weight-semibold);
 }
 
-.nav-btn:hover{
-    background-image: linear-gradient(to right, #297ca3, #3092c0, #3092c0, #297ca3);
-    color: whitesmoke;
+.nav-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
 }
 
-.app.dark .nav-btn:hover{
-    color: whitesmoke;
+.nav-icon-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: 1rem;
+    cursor: pointer;
 }
 
-@media (max-width: 760px){
-    .navbar{
+.nav-icon-btn:hover {
+    color: var(--color-primary);
+    border-color: var(--color-accent);
+}
+
+.nav-menu-btn {
+    display: none;
+    margin-left: auto;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+    padding: 10px;
+}
+
+.nav-menu-icon,
+.nav-menu-icon::before,
+.nav-menu-icon::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: var(--color-text);
+    border-radius: 2px;
+    position: relative;
+    content: '';
+}
+
+.nav-menu-icon::before {
+    position: absolute;
+    top: -6px;
+    width: 100%;
+}
+
+.nav-menu-icon::after {
+    position: absolute;
+    top: 6px;
+    width: 100%;
+}
+
+@media (max-width: 860px) {
+    .navbar {
         flex-wrap: wrap;
-        gap: 4px 8px;
-        padding: 6px;
+        height: auto;
+        min-height: var(--nav-height);
     }
 
-    #logo{
-        height: 45px;
+    .nav-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    .nav-btn{
-        font-size: 15px;
-        padding: 6px;
+    .nav-menu {
+        display: none;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        padding: var(--space-2) 0 var(--space-3);
+        gap: var(--space-1);
+    }
+
+    .nav-menu.open {
+        display: flex;
+    }
+
+    .nav-link {
+        padding: 0.6rem 0.8rem;
+    }
+
+    .nav-actions {
+        margin-left: 0;
+        margin-top: var(--space-2);
+        padding-top: var(--space-2);
+        border-top: 1px solid var(--color-border);
     }
 }

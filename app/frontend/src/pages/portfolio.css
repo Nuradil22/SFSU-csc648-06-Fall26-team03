@@ -1,13 +1,19 @@
-.portfolio-body{
+.portfolio-body {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
+    gap: var(--space-4);
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: var(--space-5) var(--page-pad) var(--space-8);
+}
+
+.portfolio-body > * {
+    width: 100%;
 }
 
 .project-box {
-    padding: 1rem 2rem 1rem 2rem;
-    width: 95%;
+    width: 100%;
 }
 
 .create-project-card {
@@ -17,35 +23,42 @@
     align-items: center;
     cursor: pointer;
     font: inherit;
-    color: inherit;
-    width: 88%;
+    color: var(--color-text);
+    width: 100%;
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-2);
 }
 
 .create-project-card:hover {
-    box-shadow: 0px 4px 10px #44a8d6;
-    border: solid 1px #3092c0;
+    border-color: var(--color-accent);
+    border-style: dashed;
+    background: var(--color-info-bg);
+    box-shadow: var(--shadow-sm);
+}
+
+.create-project-card h2 {
+    color: var(--color-primary);
 }
 
 .portfolio-button {
-    padding: 12px 22px;
+    padding: 0.55rem 1.1rem;
     border: none;
-    border-radius: 6px;
-    background-color: #263b59;
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
 .portfolio-button:hover {
-    background-color: #344e73;
+    background: var(--color-primary-hover);
 }
 
-.app.dark .portfolio-button{
-    background-color: #3092c0;
-}
-
-.app.dark .portfolio-button:hover{
-    background-color: #44a8d6;
+.portfolio-visibility {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
 }

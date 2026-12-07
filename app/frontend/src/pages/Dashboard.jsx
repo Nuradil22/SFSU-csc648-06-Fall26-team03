@@ -242,7 +242,7 @@ function Dashboard({ darkMode }) {
                                 ) : (
                                     <div className="dashboard-tags">
                                         {skills.map(skill => (
-                                            <span key={skill.id}>
+                                            <span className="tag" key={skill.id}>
                                                 {skill.name}
                                             </span>
                                         ))}
@@ -352,8 +352,8 @@ function Dashboard({ darkMode }) {
                             )}
 
                             <div className="dashboard-project-actions">
-                                <Link to="/projects/new">+ Add a Project</Link>
-                                <Link to="/portfolio">Manage Portfolio</Link>
+                                <Link className="btn btn-primary btn-small" to="/projects/new">+ Add a project</Link>
+                                <Link className="btn btn-secondary btn-small" to="/portfolio">Manage portfolio</Link>
                             </div>
                         </section>
                     </>

@@ -94,27 +94,29 @@ function Portfolio ({ darkMode }){
             <div className="portfolio-body">
 
                 <section className="box" aria-label="Portfolio visibility">
-                    <h2>Portfolio visibility</h2>
+                    <h2 className="box-header">Portfolio visibility</h2>
                     <p>Public portfolios and all their projects appear in Explore Projects. Private portfolios are hidden from public discovery.</p>
-                    <button type="button" className={`toggle ${visibility?.is_public ? "on" : ""}`}
-                        role="switch" aria-checked={Boolean(visibility?.is_public)}
-                        aria-label="Public portfolio" disabled={!visibility || savingVisibility}
-                        onClick={handleVisibilityToggle}>
-                        <span className="toggle-knob" />
-                    </button>
-                    <p role="status">{savingVisibility ? "Saving visibility..." : visibility ? `${visibility.is_public ? "Public" : "Private"} — ${visibilityError ? "last confirmed state" : "saved"}` : visibilityError ? "Visibility unavailable" : "Loading visibility..."}</p>
-                    {visibilityError && <p className="form-error" role="alert">{visibilityError} <button type="button" onClick={loadVisibility}>Reload visibility</button></p>}
+                    <div className="portfolio-visibility">
+                        <button type="button" className={`toggle ${visibility?.is_public ? "on" : ""}`}
+                            role="switch" aria-checked={Boolean(visibility?.is_public)}
+                            aria-label="Public portfolio" disabled={!visibility || savingVisibility}
+                            onClick={handleVisibilityToggle}>
+                            <span className="toggle-knob" />
+                        </button>
+                        <p role="status">{savingVisibility ? "Saving visibility..." : visibility ? `${visibility.is_public ? "Public" : "Private"} — ${visibilityError ? "last confirmed state" : "saved"}` : visibilityError ? "Visibility unavailable" : "Loading visibility..."}</p>
+                    </div>
+                    {visibilityError && <p className="alert alert-error" role="alert">{visibilityError} <button type="button" className="btn btn-small btn-secondary" onClick={loadVisibility}>Reload visibility</button></p>}
                 </section>
-                {loading && <p>Loading your projects...</p>}
-                {error && <p className="form-error" role="alert">{error}</p>}
-                {!loading && !error && projects.length === 0 && <p>You haven't added any projects yet.</p>}
+                {loading && <p className="loading-state">Loading your projects...</p>}
+                {error && <p className="alert alert-error" role="alert">{error}</p>}
+                {!loading && !error && projects.length === 0 && <p className="empty-state">You haven't added any projects yet.</p>}
 
                 {/* List all a Users projects in a portfolio */}
                 <div className="project-box">
                     {projects.map(project => (
                     <Project key={project.id} {...toProjectProps(project)} darkMode={darkMode} canEdit>
                         <button className="portfolio-button" type="button" onClick={() => navigate(`/projects/${project.id}/edit`)}>Edit</button>
-                        <button className="portfolio-button" type="button" onClick={() => handleDelete(project)}>Delete</button>
+                        <button className="btn btn-danger btn-small" type="button" onClick={() => handleDelete(project)}>Delete</button>
                         <p>Visibility follows your portfolio setting.</p>
                         
                     </Project>
@@ -122,8 +124,8 @@ function Portfolio ({ darkMode }){
                 </div>
 
                 {/* Give the user an option to create a new project, routes to the new project page */}
-                <button className="box project-card create-project-card project-box" onClick={() => navigate("/projects/new")}>
-                    <h2>Create New Project !!</h2>
+                <button className="box create-project-card" onClick={() => navigate("/projects/new")}>
+                    <h2>+ Create new project</h2>
                 </button>
 
 

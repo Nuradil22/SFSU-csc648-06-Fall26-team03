@@ -21,7 +21,7 @@ function Login({ darkMode }) {
             </section>
 
             <section className="auth-art">
-                {isReturningUser ? (<img src={darkMode ? loginArtDark : loginArtLight} alt="tbd"/>) : (<img src={darkMode ? signupArtDark : signupArtLight} alt="tbd"/>)}
+                {isReturningUser ? (<img src={darkMode ? loginArtDark : loginArtLight} alt="City skyline illustration"/>) : (<img src={darkMode ? signupArtDark : signupArtLight} alt="Bridge illustration"/>)}
             </section>
         </main>
     );

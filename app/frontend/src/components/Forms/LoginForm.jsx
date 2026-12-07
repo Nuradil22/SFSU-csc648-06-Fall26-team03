@@ -30,34 +30,44 @@ function LoginForm({ isReturningUser, setIsReturningUser }) {
         <form className='form' onSubmit={handleSubmit}>
             <div className="box form-box">
                 <h1 className="box-header">Welcome Back!</h1>
-                <p>Log in to continue your adventure</p>
+                <p className="form-subtitle">Log in to continue your adventure</p>
 
                 <div className="fields">
-                    <input
-                        type="email"
-                        placeholder="Email"
-                        className="field"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
-                    <input
-                        type="password"
-                        placeholder="Password"
-                        className="field"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
+                    <div className="field-group">
+                        <label htmlFor="login-email">Email</label>
+                        <input
+                            id="login-email"
+                            type="email"
+                            placeholder="Email"
+                            className="field"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            required
+                        />
+                    </div>
+                    <div className="field-group">
+                        <label htmlFor="login-password">Password</label>
+                        <input
+                            id="login-password"
+                            type="password"
+                            placeholder="Password"
+                            className="field"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            autoComplete="current-password"
+                            required
+                        />
+                    </div>
                 </div>
 
-                {error && <p className="form-error">{error}</p>}
+                {error && <p className="alert alert-error form-error" role="alert">{error}</p>}
 
-                <button type="button" className="form-btn" onClick={() => setIsReturningUser(!isReturningUser)}>
-                    No account? Sign up here!
-                </button>
-                <button type="submit" className="form-btn" disabled={isSubmitting}>
+                <button type="submit" className="btn btn-primary form-submit" disabled={isSubmitting}>
                     {isSubmitting ? 'Logging In...' : 'Log In'}
+                </button>
+                <button type="button" className="form-switch" onClick={() => setIsReturningUser(!isReturningUser)}>
+                    No account? Sign up here!
                 </button>
             </div>
         </form>

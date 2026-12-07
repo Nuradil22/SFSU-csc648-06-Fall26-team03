@@ -31,42 +31,61 @@ function SignupForm({ isReturningUser, setIsReturningUser }) {
         <form className='form' onSubmit={handleSubmit}>
             <div className="box form-box">
                 <h1 className="box-header">Create an Account:</h1>
-                <p>Your Journey Begins Here!</p>
+                <p className="form-subtitle">Your Journey Begins Here!</p>
 
                 <div className="fields">
-                    <input
-                        type="text"
-                        placeholder="Name"
-                        className="field"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                    />
-                    <input
-                        type="email"
-                        placeholder="Email"
-                        className="field"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
-                    <input
-                        type="password"
-                        placeholder="Password"
-                        className="field"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
+                    <div className="field-group">
+                        <label htmlFor="signup-name">Name</label>
+                        <input
+                            id="signup-name"
+                            type="text"
+                            placeholder="Name"
+                            className="field"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            autoComplete="name"
+                            required
+                        />
+                    </div>
+                    <div className="field-group">
+                        <label htmlFor="signup-email">Email</label>
+                        <input
+                            id="signup-email"
+                            type="email"
+                            placeholder="Email"
+                            className="field"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            required
+                        />
+                    </div>
+                    <div className="field-group">
+                        <label htmlFor="signup-password">Password</label>
+                        <input
+                            id="signup-password"
+                            type="password"
+                            placeholder="Password"
+                            className="field"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            autoComplete="new-password"
+                            aria-describedby="signup-password-hint"
+                            required
+                        />
+                        <p id="signup-password-hint" className="field-hint">
+                            At least 8 characters, with at least one letter and one number.
+                        </p>
+                    </div>
                 </div>
 
-                {error && <p className="form-error">{error}</p>}
+                {error && <p className="alert alert-error form-error" role="alert">{error}</p>}
 
-                <button type="button" className="form-btn" onClick={() => setIsReturningUser(!isReturningUser)}>
-                    Already have an account?
-                </button>
-                <button type="submit" className="form-btn" disabled={isSubmitting}>
+                <button type="submit" className="btn btn-primary form-submit" disabled={isSubmitting}>
                     {isSubmitting ? 'Signing Up...' : 'Sign Up'}
+                </button>
+                <button type="button" className="form-switch" onClick={() => setIsReturningUser(!isReturningUser)}>
+                    Already have an account?
                 </button>
             </div>
         </form>

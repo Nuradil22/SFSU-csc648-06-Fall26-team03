@@ -1,17 +1,14 @@
 .project-description {
-  color: #222;
-}
-
-.app.dark .project-description {
-  color: #eee;
+  color: var(--color-text);
 }
 
 .project-description h4 {
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .project-description p,
 .project-description li {
   line-height: 1.6;
+  color: var(--color-text-secondary);
 }

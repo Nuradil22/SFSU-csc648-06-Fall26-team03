@@ -1,79 +1,71 @@
-.form{
+.form {
+    display: flex;
     justify-content: center;
-    align-items: center;
-    padding: 15%;
+    padding: var(--space-6) var(--space-4);
 }
 
-.form-box{
-    text-align: center;
-    flex-direction: column;
-}
-
-.app.dark .form-box{
-    color: #44a8d6;
-}
-
-.fields{
-    padding-left: 15%;
-    padding-right: 15%;
-}
-
-.field{
+.form-box {
     width: 100%;
-    margin: 8px 0;
-    padding: 5px;
-    line-height: 25px;
-    border: 1px solid navy;
-    border-radius: 4px;
-    font: inherit;
-    box-sizing: border-box;
+    max-width: 420px;
+    padding: var(--space-6);
 }
 
-.app.dark .field{
-    border-color: #44a8d6;
+.form-box .box-header {
+    text-align: left;
 }
 
-.form-btn{
-    margin: 8px;
-    padding: 5px 8px 5px 8px;
-    border: 1px solid navy;
-    border-radius: 4px;
-    background-color: #3092c0;
-    color: whitesmoke;
-    font: inherit;
+.form-subtitle {
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-5);
 }
 
-.app.dark .form-btn:hover{
-    background-color: lightblue;
-    color: navy;
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
 }
 
-.form-btn:hover{
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    text-align: left;
+}
+
+.field-hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-faint);
+}
+
+.field {
+    width: 100%;
+}
+
+.form-submit {
+    width: 100%;
+    margin-top: var(--space-2);
+}
+
+.form-switch {
+    margin-top: var(--space-3);
+    background: none;
+    border: none;
+    padding: var(--space-2);
+    color: var(--color-link);
+    font-size: var(--font-size-sm);
     cursor: pointer;
-    background-color: navy;
+    width: 100%;
+    text-align: center;
 }
 
-.form-btn:disabled{
-    cursor: not-allowed;
-    opacity: 0.6;
+.form-switch:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
 }
 
-.form-error{
-    color: #c0392b;
-    margin: 4px 0;
-}
-
-.app.dark .form-error{
-    color: #ff8a80;
-}
-
-@media (max-width: 760px){
-    .form{
-        padding: 8%;
-    }
-
-    .fields{
-        padding-left: 5%;
-        padding-right: 5%;
-    }
+.form-error {
+    margin: 0 0 var(--space-3);
+    text-align: left;
 }

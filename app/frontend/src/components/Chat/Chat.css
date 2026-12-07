@@ -4,17 +4,17 @@
    proposal cards. */
 
 .error-message .message-bubble {
-    background: #fdecec;
-    color: #9b1c1c;
+    background: var(--color-error-bg);
+    color: var(--color-error);
 }
 
 .error-message .message-avatar {
-    background: #c0392b;
+    background: var(--color-error);
 }
 
 .app.dark .error-message .message-bubble {
-    background: #4a1f1f;
-    color: #ffd6d6;
+    background: var(--color-error-bg);
+    color: var(--color-error);
 }
 
 /* --- AI roadmap proposals --- */
@@ -22,10 +22,10 @@
 .chat-proposal {
     align-self: stretch;
     padding: 12px;
-    border: 1px solid #c9dfea;
+    border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: #ffffff;
-    color: #1d1d1f;
+    background: var(--color-surface);
+    color: var(--color-text);
 }
 
 .chat-proposal-label {
@@ -48,13 +48,13 @@
 }
 
 .chat-proposal-status.is-approved {
-    background: #dff3e6;
-    color: #1e6b3d;
+    background: var(--color-success-bg);
+    color: var(--color-success);
 }
 
 .chat-proposal-status.is-rejected {
-    background: #eceff1;
-    color: #555;
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
 }
 
 .chat-proposal-actions {
@@ -77,28 +77,28 @@
 }
 
 .chat-approve {
-    background: #2e9e5b;
-    color: white;
+    background: var(--color-success);
+    color: var(--color-primary-text);
 }
 
 .chat-reject {
-    background: #eceff1;
-    color: #333;
+    background: var(--color-surface-2);
+    color: var(--color-text);
 }
 
 .chat-proposal-note {
     margin: 10px 0 0;
     font-size: 0.85rem;
-    color: #1e6b3d;
+    color: var(--color-success);
 }
 
 .chat-proposal-unverified {
     margin: 10px 0 0;
     padding: 8px 10px;
-    border-left: 3px solid #b7791f;
-    background: #fff8e6;
+    border-left: 3px solid var(--color-warning);
+    background: var(--color-warning-bg);
     font-size: 0.85rem;
-    color: #5c3d00;
+    color: var(--color-warning);
 }
 
 .chat-approve:disabled {
@@ -107,33 +107,33 @@
 }
 
 .app.dark .chat-proposal-unverified {
-    background: #2d2615;
-    color: #f3d9a4;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
 }
 
 .chat-proposal-error {
     margin: 10px 0 0;
     font-size: 0.85rem;
-    color: #9b1c1c;
+    color: var(--color-error);
 }
 
 .app.dark .chat-proposal-note {
-    color: #9fe0b5;
+    color: var(--color-success);
 }
 
 .app.dark .chat-proposal-error {
-    color: #ff8a80;
+    color: var(--color-error);
 }
 
 .app.dark .chat-proposal {
-    background: #1e1f22;
-    color: whitesmoke;
-    border-color: #3a4a55;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-color: var(--color-border);
 }
 
 .app.dark .chat-reject {
-    background: #3a3d41;
-    color: whitesmoke;
+    background: var(--color-surface-2);
+    color: var(--color-text);
 }
 
 /* --- Portfolio readiness notice (replaces the input until the portfolio
@@ -141,10 +141,10 @@
 
 .chat-readiness {
     padding: 14px 16px;
-    border: 1px solid #c9dfea;
+    border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: #f3f9fc;
-    color: #1d1d1f;
+    background: var(--color-info-bg);
+    color: var(--color-text);
     line-height: 1.45;
 }
 
@@ -175,30 +175,30 @@
 }
 
 .app.dark .chat-readiness {
-    background: #1e1f22;
-    color: whitesmoke;
-    border-color: #3a4a55;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-color: var(--color-border);
 }
 
 .app.dark .chat-readiness a {
-    color: #8cc8ff;
+    color: var(--color-link);
 }
 
 /* --- P1: replaced drafts, automatic generation, portfolio changes --- */
 
 .chat-proposal-status.is-superseded {
-    background: #eceff1;
-    color: #4a5560;
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
 }
 
 .chat-auto-status,
 .chat-portfolio-changed {
     margin: 0 0 10px;
     padding: 10px 12px;
-    border: 1px solid #c9dfea;
+    border: 1px solid var(--color-border);
     border-radius: 10px;
-    background: #f3f9fc;
-    color: #1d1d1f;
+    background: var(--color-info-bg);
+    color: var(--color-text);
     font-size: 0.92rem;
     line-height: 1.45;
 }
@@ -220,8 +220,8 @@
     padding: 6px 12px;
     border: none;
     border-radius: 8px;
-    background: #2b7fab;
-    color: white;
+    background: var(--color-primary);
+    color: var(--color-primary-text);
     font-weight: 600;
     cursor: pointer;
 }
@@ -233,14 +233,14 @@
 
 .app.dark .chat-auto-status,
 .app.dark .chat-portfolio-changed {
-    background: #1e1f22;
-    color: whitesmoke;
-    border-color: #3a4a55;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-color: var(--color-border);
 }
 
 .app.dark .chat-proposal-status.is-superseded {
-    background: #2c3236;
-    color: #c5ccd2;
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
 }
 
 .chat-input-actions {

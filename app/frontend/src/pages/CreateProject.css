@@ -1,236 +1,156 @@
 .project-form {
-    width: 85%;
-    margin: 2rem auto;
-    padding: 2rem;
+    width: min(880px, 92%);
+    margin: var(--space-6) auto;
+    padding: var(--space-6);
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
 }
 
 .project-form h2 {
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--space-4);
 }
 
-.header-fields{
-    display: flex;
-    flex-direction: row;
-    margin: 1rem 2rem 1rem 2rem;
-    width: 90%;
+.header-fields {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+    width: 100%;
+    margin-bottom: var(--space-5);
 }
 
-.header-field{
-    margin: 1rem;
-    width: 33%;
+.header-field {
+    margin: 0;
 }
 
 .form-field {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 1.25rem;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
 }
 
 .form-field label {
-    font-weight: 600;
-}
-
-.form-field input {
-    width: 100%;
-    padding: 0.75rem;
-    border: 1px solid #999;
-    border-radius: 6px;
-    font: inherit;
-    box-sizing: border-box;
-}
-
-.app.dark .form-field input {
-    background-color: lightgray;
-}
-
-.form-field input:focus {
-    outline: 2px solid #44a8d6;
-    outline-offset: 2px;
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
 }
 
 .project-form-actions {
     display: flex;
     justify-content: flex-end;
-    margin-top: 32px;
-    padding-top: 20px;
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+    width: 100%;
 }
 
 .project-form button {
-    padding: 12px 22px;
+    padding: 0.55rem 1.2rem;
     border: none;
-    border-radius: 6px;
-    background-color: #263b59;
-    color: #ffffff;
-    font: inherit;
-    font-weight: 600;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
 .project-form button:hover {
-    background-color: #344e73;
-}
-
-.project-form button:focus-visible {
-    outline: 2px solid #4776d0;
-    outline-offset: 3px;
-}
-
-.app.dark .project-form button{
-    background-color: #3092c0;
-}
-
-.app.dark .project-form button:hover{
-    background-color: #44a8d6;
+    background: var(--color-primary-hover);
 }
 
 /* 3D Model Upload */
 
 .project-model-editor {
-    margin-top: 32px;
-    padding: 24px;
-    border: 1px solid #dcdfe4;
-    border-radius: 12px;
-    background-color: #ffffff;
-    color: #222831;
+    margin-top: var(--space-6);
+    padding: var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text);
     width: 90%;
 }
 
 .project-model-editor h2 {
-    margin: 0 0 8px;
-    font-size: 1.4rem;
-    font-weight: 600;
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
 }
 
 .model-instructions {
-    margin: 0 0 20px;
-    color: #667085;
-    font-size: 0.95rem;
-    line-height: 1.5;
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
 }
 
 .model-dropzone {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 32px 20px;
-    border: 2px dashed #cdd2d9;
-    border-radius: 8px;
-    background-color: #f8f9fb;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
     text-align: center;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .model-dropzone p {
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .model-dropzone span {
-    color: #667085;
-    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
     overflow-wrap: anywhere;
 }
 
 .model-upload-button,
 .model-dropzone button {
-    padding: 10px 16px;
-    border: 1px solid #263b59;
-    border-radius: 6px;
-    background-color: #263b59;
-    color: #ffffff;
-    font: inherit;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
 .model-upload-button:hover,
 .model-dropzone button:hover {
-    background-color: #344e73;
+    background: var(--color-primary-hover);
 }
 
 .model-remove-button {
-    border-color: #a33 !important;
-    background-color: #a33 !important;
+    border-color: var(--color-error) !important;
+    background: var(--color-surface) !important;
+    color: var(--color-error) !important;
 }
 
 .model-remove-button:hover {
-    background-color: #822 !important;
+    background: var(--color-error) !important;
+    color: #fff !important;
 }
 
-.app.dark .project-model-editor {
-    color: #44a8d6;
-    background-color: #363636;
-    border: 1px solid #44a8d6;
-    border-radius: 4px;
-    text-shadow: 0 0 10px black;
-}
-
-.app.dark .model-instructions {
-    color: #ccc;
-}
-
-.app.dark .model-dropzone {
-    background-color: #3C3C3C;
-    border-color: #44a8d6;
-}
-
-.app.dark .model-dropzone span {
-    color: #ccc;
-}
-
-.app.dark .model-upload-button,
-.app.dark .model-dropzone button {
-    background-color: #3092c0;
-    border-color: #3092c0;
-}
-
-.app.dark .model-upload-button:hover,
-.app.dark .model-dropzone button:hover {
-    background-color: #44a8d6;
-}
-
-@media (max-width: 600px) {
-    .project-model-editor {
-        padding: 16px;
-    }
-}
-
-@media (max-width: 600px) {
+@media (max-width: 768px) {
     .project-form {
-        width: 96%;
-        padding: 1rem;
+        width: 100%;
+        margin: var(--space-4) 0;
+        padding: var(--space-4);
     }
 
     .header-fields {
-        flex-direction: column;
-        margin: 1rem 0;
-        width: 100%;
+        grid-template-columns: 1fr;
     }
 
-    .header-field {
+    .project-model-editor {
         width: 100%;
-        margin: 0.5rem 0;
-    }
-
-    .project-model-editor,
-    .description-editor {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .project-form-actions {
-        justify-content: stretch;
-        width: 100%;
-    }
-
-    .project-submit-button {
-        width: 100%;
+        padding: var(--space-4);
     }
 }

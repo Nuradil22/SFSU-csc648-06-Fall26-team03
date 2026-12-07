@@ -6,11 +6,12 @@
 
 .account-setup-form button {
     margin: 3px;
-    padding: 12px 22px;
+    padding: 0.55rem 1.1rem;
     border: none;
-    border-radius: 6px;
-    background-color: #263b59;
-    color: #ffffff;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
@@ -18,20 +19,20 @@
 }
 
 .account-setup-form button:hover {
-    background-color: #344e73;
+    background: var(--color-primary-hover);
 }
 
 .account-setup-form button:focus-visible {
-    outline: 2px solid #4776d0;
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
 
 .app.dark .account-setup-form button {
-    background-color: #3092c0;
+    background-color: var(--color-accent);
 }
 
 .app.dark .account-setup-form button:hover {
-    background-color: #44a8d6;
+    background-color: var(--color-accent);
 }
 
 /* Profile header */
@@ -41,11 +42,11 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: stretch;
-    border-bottom: 1px solid rgb(77, 70, 70);
+    border-bottom: 1px solid var(--color-border-strong);
 }
 
 .app.dark .account-form-header {
-    border-color: #44a8d6;
+    border-color: var(--color-border);
 }
 
 .account-header-fields,
@@ -114,17 +115,17 @@
     width: 10rem;
     height: 10rem;
     box-sizing: border-box;
-    border: 1px solid rgb(77, 70, 70);
+    border: 1px solid var(--color-border-strong);
     border-radius: 50%;
     overflow: hidden;
     object-fit: cover;
-    background-color: whitesmoke;
+    background: var(--color-surface-2);
     transform: translateY(50%);
 }
 
 .app.dark .profile-pic {
-    background-color: #3c3c3c;
-    border-color: #44a8d6;
+    background: var(--color-surface-2);
+    border-color: var(--color-border);
 }
 
 .pfp-upload-btn {
@@ -167,12 +168,12 @@
     min-height: 100%;
     margin: 0;
     padding-right: 1rem;
-    border-right: 1px solid rgb(77, 70, 70);
+    border-right: 1px solid var(--color-border-strong);
     box-sizing: border-box;
 }
 
 .app.dark .user-details {
-    border-color: #44a8d6;
+    border-color: var(--color-border);
 }
 
 .user-work {
@@ -200,12 +201,12 @@
     gap: 0.75rem;
     padding: 1rem;
     margin-bottom: 1rem;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
 }
 
 .app.dark .entry-card {
-    border-color: #44a8d6;
+    border-color: var(--color-border);
 }
 
 .entry-card label {
@@ -269,5 +270,32 @@
 
     .user-work {
         display: none;
+    }
+}
+
+.account-status {
+    min-width: 0;
+}
+
+.account-status a {
+    overflow-wrap: anywhere;
+}
+
+.account-form-field {
+    min-width: 0;
+}
+
+@media (max-width: 760px) {
+    .account-header-field {
+        flex-wrap: wrap;
+    }
+
+    .header-label {
+        width: 100%;
+    }
+
+    .header-input,
+    .header-value {
+        width: 100%;
     }
 }

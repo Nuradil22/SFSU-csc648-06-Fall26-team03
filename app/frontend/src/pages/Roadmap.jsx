@@ -139,10 +139,7 @@ function Roadmap() {
             <div className="banner">
                 <h1 className="banner-title">Your Career Roadmap</h1>
                 {quote && (
-                    <>
-                        <p>"{quote.line}"</p>
-                        <p>- {quote.cred}</p>
-                    </>
+                    <p className="banner-quote">"{quote.line}" — {quote.cred}</p>
                 )}
             </div>
 

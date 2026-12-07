@@ -1,147 +1,161 @@
-.app{
-  min-height: 150vh;
-  background-color: #ececec;
-  color: #222;
-  font-family: sans-serif; 
-  margin: 0;
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg);
+    color: var(--color-text);
 }
 
-.app.dark{
-  background-color: #2E2E2E;
-  color: #44a8d6;
+.app > main {
+    flex: 1 0 auto;
 }
 
+.app > footer {
+    flex-shrink: 0;
+}
+
+/* Legacy surface classes restyled onto the shared card treatment. */
+.box {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-5);
+    color: var(--color-text);
+}
+
+.box-header {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.box-body {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height);
+}
+
+/* Page banner: slim branded header instead of the old oversized hero strip. */
 .banner {
-  text-align: center;
-  letter-spacing: 3px;
-  font-weight: 400;
-  font-style: normal;
-  background-image: linear-gradient(to right, #44a8d6, #3092c0, #44a8d6);
-  color: whitesmoke;
-  padding-top: 5rem;
-  padding-bottom: 4rem;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(120deg, var(--brand-700), var(--brand-600) 60%, var(--brand-500));
+    color: #f4f9fd;
+    padding: var(--space-6) var(--page-pad);
+    text-align: left;
+    box-shadow: none;
 }
 
-.banner-title{
-  margin-bottom: 2rem;
+.app.dark .banner {
+    background: linear-gradient(120deg, #0e2236, #123049 60%, #16425f);
+    color: var(--color-text);
 }
 
-.about-section{
-  display: flex;
-  justify-content: space-evenly;
-  text-align: center;
-  padding: 3rem;
+.banner-title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.01em;
+    margin: 0 0 var(--space-1);
 }
 
-.meet{
-  width: 70%;
+.banner p {
+    margin-top: 0;
+    margin-bottom: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: var(--font-size-base);
 }
 
-.box{
-  border: 1px solid rgba(0, 0, 0, 0.253);
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
-  padding: 10px;
-  margin: 1rem;
-  background-color: whitesmoke;
+.app.dark .banner p {
+    color: var(--color-text-secondary);
 }
 
-.app.dark .box{
-  border: solid 1px #3092c0;
-  box-shadow: 0px 0px 6px #44a8d6;
-  border-radius: 4px;
-  background-color: #3C3C3C;
-  text-shadow: 0 0 10px black;
+.banner > * {
+    max-width: var(--page-max);
+    margin-left: auto;
+    margin-right: auto;
 }
 
-.box-header{
-  color: navy;
-  border-bottom: 2px solid;
-  border-image-slice: 1;
-  border-image-source: linear-gradient(to right, whitesmoke, whitesmoke, navy, whitesmoke, whitesmoke);
-  margin-bottom: 1rem;
+/* Landing page sections (About). */
+.about-section {
+    display: flex;
+    gap: var(--space-5);
+    align-items: stretch;
+    padding: var(--space-6) var(--page-pad);
+    max-width: var(--page-max);
+    margin: 0 auto;
 }
 
-.app.dark .box-header{
-  color: #44a8d6;
-  border-image-source: linear-gradient(to right, #3C3C3C, #3C3C3C, #3092c0, #3C3C3C, #3C3C3C);
+.us {
+    flex: 1 1 55%;
 }
 
-.box-body{
-  color: rgb(43, 43, 143);
-  line-height: 23px;
-  font-size: 20px;
+.about-details {
+    flex: 1 1 45%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
 }
 
-.app.dark .box-body{
-  color: #3092c0;
-}
-
-.us{
-  max-width: 45%;
-}
-
-.about-details{
-  flex-direction: column;
-  justify-content: space-evenly;
+.about-details .box {
+    flex: 1;
 }
 
 .team {
-  margin-top: 3rem;
-  margin-bottom: 3rem;
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 2rem 10rem 2rem 10rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--space-4);
+    max-width: var(--page-max);
+    margin: var(--space-5) auto;
+    padding: 0 var(--page-pad);
 }
 
-.meet-deet{
-  text-align: left;
+.meet {
+    max-width: 720px;
+    margin: 0 auto;
 }
+
+.meet-deet {
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2);
+}
+
+@media (max-width: 768px) {
+    .about-section {
+        flex-direction: column;
+    }
+}
+
+/* --- Switches ----------------------------------------------------------- */
 
 .toggle {
-    width: 54px;
-    height: 30px;
+    width: 48px;
+    height: 26px;
     padding: 3px;
-    margin: 1rem 1rem 0 0; 
     border: none;
-    border-radius: 999px;
-    background-color: lightgray;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-border-strong);
     cursor: pointer;
-
-    display: flex;
+    display: inline-flex;
     align-items: center;
-
+    flex-shrink: 0;
     transition: background-color 0.2s ease;
 }
 
 .toggle-knob {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background-color: white;
-
+    background-color: #fff;
+    box-shadow: var(--shadow-sm);
     transition: transform 0.2s ease;
 }
 
 .toggle.on {
-    background-color: #44a8d6;
+    background-color: var(--color-accent);
 }
 
 .toggle.on .toggle-knob {
-    transform: translateX(24px);
-}
-
-.btn {
-  margin-top: 1rem;
-  padding: 9px 14px;
-  border: 1px solid #3092c0;
-  border-radius: 6px;
-  color: whitesmoke;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+    transform: translateX(22px);
 }
