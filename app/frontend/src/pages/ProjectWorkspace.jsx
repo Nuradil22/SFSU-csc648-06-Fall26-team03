@@ -16,19 +16,21 @@ function ProjectWorkspace({ darkMode }) {
     const { id } = useParams();
     const [project, setProject] = useState(null);
     const [selectedModelUrl, setSelectedModelUrl] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
     const [error, setError] = useState("");
+
+    // Derived, not stored: a new project id shows the loading state until its
+    // fetch resolves (avoids resetting state synchronously inside the effect).
+    const loading = loadedId !== id;
 
     useEffect(() => {
         let cancelled = false;
-        setLoading(true);
-        setError("");
         getProject(id)
             .then((data) => !cancelled && setProject(data))
             .catch((err) => !cancelled && setError(err.status === 404
                 ? "This project is unavailable. It may be private or may have been removed."
                 : err.message))
-            .finally(() => !cancelled && setLoading(false));
+            .finally(() => !cancelled && setLoadedId(id));
         return () => { cancelled = true; };
     }, [id]);
 

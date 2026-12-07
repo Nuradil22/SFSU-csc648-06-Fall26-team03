@@ -1,6 +1,6 @@
 # M5 Integration, Progress, and Deployment Gates
 
-Updated December 6, 2026. **Phase 1 and Phase 2 are implemented and verified locally, pending review. No push, remote merge, deployment or production environment/data/storage change is authorized. Production security and actual remote CI remain unverified.** This existing checklist is the source of integration decisions, issue status, verification evidence and release gates.
+Updated December 6, 2026. **Phases 1–3 are implemented and verified locally, pending review. No push, remote merge, deployment or production environment/data/storage change is authorized. Production security and actual remote CI remain unverified.** This existing checklist is the source of integration decisions, issue status, verification evidence and release gates.
 
 ## Authoritative development candidate
 
@@ -112,6 +112,19 @@ Starting commit: `bd7948a82dc35de11f258643e5e403db4d960259`, same branch/worktre
 | Viewer/projects/chat/roadmap components | `src/components/{ModelViewer,Projects,Chat,Roadmap}/*` |
 | Tests | `src/App.test.jsx` (new; theme, menu, 404) |
 
+## Phase 3 project workspace — local decisions and results
+
+Starting commit: `f1f39a137d62c7f8c5433d32397b28b0effe587c`. Projects are now first-class destinations; the Bob collaboration workflow was verified end-to-end in a real browser.
+
+1. **One workspace for owners and permitted viewers.** `GET /projects/{id}` moved from owner-only to `_get_viewable_project` (public portfolio or owner; 404 otherwise) and returns `ProjectDetailOut` (`owner_name`, `share_token`, `is_owner`). Writes stay owner-only; no independent project visibility was added.
+2. **`/projects/:id` route** renders banner metadata (owner, subject, date, technology tags), breadcrumb back to Explore and the creator's portfolio, overview, gallery, links, sticky viewer + revision sidebar (stacks on mobile), and feedback. Conventional projects render the same page single-column.
+3. **Cards are entry points.** Portfolio and Explore cards carry a secure preview thumbnail, technology tags and an Open project link; the expand-to-preview behavior is preserved. Server-side search/filter is unchanged.
+4. **Editor saves in stages.** Each upload/removal is tracked; metadata success with partial media failures navigates to the edit page with the exact failed steps named and server state reloaded — never a false full success. Model removal confirms that the whole revision history is deleted. Saving lands on the workspace. `technologies` already existed in the schema and is now editable; no migration was needed.
+5. **Viewer controls.** Pan enabled, fit-to-model Reset view, fullscreen Expand, usage hint, accessible labels, retry for failed loads. Revision selection drives the viewed model; the current revision is marked selected on first load so viewed vs current stays unambiguous. Session-scoped authorized loading, cancellation and cleanup are unchanged.
+6. **Browser verification (28 checks passed).** Owner uploaded revision v3 via the real form with a change note; a second student discovered the project via Explore, liked and commented; both persisted across refresh; anonymous public view, unpublish denial, owner-only actions, conventional projects, dark theme and 390/768px layouts all verified. Editor create flow lands on the new workspace.
+
+**REV-003 concurrency note:** `version_label` defaults to `len(revisions) + 1` computed before commit; two simultaneous uploads could produce duplicate labels (no unique constraint). SQLite single-writer behavior narrows but does not close the window; a unique constraint or conditional insert is the durable fix and remains open.
+
 ## Reproducible verification
 
 See root README and AGENTS.md for commands and environment safety. Use Python 3.13 in a fresh `.venv`; select the package-pinned Node before a clean `npm ci --engine-strict`.
@@ -194,10 +207,10 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | UX-001 auth mode; UX-004 not-found | P1 | **Locally resolved in Phase 2**: distinct login/signup modes with labels/hints; themed catch-all not-found route tested |
 | UX-002 profile/context fields; PORT-001 education preservation | P1 | Open for profile phase; preserve major/coursework/dates and remove false persistence affordances |
 | UX-003 actionable dashboard; UI-001 design consistency | P1 | **Locally resolved in Phase 2**: centralized tokens/shell applied across all pages; deeper dashboard actionability remains a later product phase |
-| PROJ-001 workspace; PROJ-002 metadata/previews | P1 | Deferred; compose existing project features and preserve conventional projects |
-| PROJ-003 partial saves | P1 | Open: failure/retry must not duplicate or silently discard saved data |
-| REV-001 history deletion; REV-002 viewed revision | P1 | Open: explicit destructive scope and accurate selection after upload/reopen/refresh |
-| 3D-001 controls/states; 3D-002 format validation | P1 | Open: consistent supported formats, safe validation, loading/retry/reset and device checks |
+| PROJ-001 workspace; PROJ-002 metadata/previews | P1 | **Locally resolved in Phase 3**: /projects/:id workspace for owners and permitted viewers; card previews, tags, Open links; conventional projects supported |
+| PROJ-003 partial saves | P1 | **Locally resolved in Phase 3**: staged saves report exact failed steps and route to the edit page with server state reloaded |
+| REV-001 history deletion; REV-002 viewed revision | P1 | **Locally resolved in Phase 3**: remove-model confirms full history deletion; selected vs current indicators and accurate selection verified across upload/refresh |
+| 3D-001 controls/states; 3D-002 format validation | P1 | **Locally resolved in Phase 3**: pan/reset/expand controls, retry, consistent .glb/.gltf handling; device/multi-touch breadth not qualified |
 | AI-001 evidence labels; AI-002 approved-roadmap status | P1 | Open: field-specific evidence/limits and honest legacy roadmap status without lost progress |
 | AI-003 real provider verification | P1 | Pending, intentionally outside Phase 0; inspect actual artifacts after budget/configuration approval |
 | QA-003 real-browser regression | P1 | Targeted smoke only in Phase 0; full multi-account/device/WebGL E2E qualification remains open |
