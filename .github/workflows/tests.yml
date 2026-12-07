@@ -32,6 +32,36 @@ jobs:
           env -u TEST_DATABASE_URL python -m pytest -q \
             --cov=app --cov-report=term-missing --cov-fail-under=85
 
+  # Runs the same backend suite against a disposable PostgreSQL service
+  # container. This qualifies row-locking (FOR UPDATE), unique constraints
+  # and concurrent quota reservation under the production engine — behaviors
+  # SQLite cannot exercise.
+  backend-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: careergps_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: app/backend
+        run: pip install -r requirements-dev.txt
+      - name: Run backend tests against PostgreSQL
+        working-directory: app/backend
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/careergps_test
+        run: python -m pytest -q
+
   frontend:
     runs-on: ubuntu-latest
     steps:
