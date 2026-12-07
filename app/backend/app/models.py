@@ -350,6 +350,13 @@ class ProjectComment(Base):
         ForeignKey("portfolios.id", ondelete="CASCADE"), index=True, nullable=False
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    # Optional revision feedback: NULL means general project discussion.
+    # SET NULL keeps the comment (as general discussion) if a revision's
+    # stored model history is ever removed.
+    revision_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_model_revisions.id", ondelete="SET NULL"), index=True
+    )
+    component: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     project: Mapped[Project] = relationship(back_populates="comments")

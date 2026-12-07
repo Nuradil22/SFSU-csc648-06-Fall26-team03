@@ -323,11 +323,16 @@ export default function ChatWindow({ onRoadmapApproved }) {
             )}
             <>
                     {isGenerating && (
-                        <p className="chat-auto-status" role="status">
-                            Analyzing your portfolio and researching courses,
-                            programs, and certificates for your personalized
-                            roadmap. This can take up to a minute...
-                        </p>
+                        <div className="chat-loading" role="status">
+                            <span className="chat-spinner" aria-hidden="true" />
+                            <div>
+                                <p className="chat-loading-title">Building your personalized career roadmap…</p>
+                                <p className="chat-loading-sub">
+                                    Analyzing your portfolio and researching courses,
+                                    programs, and certificates. This can take up to a minute.
+                                </p>
+                            </div>
+                        </div>
                     )}
 
                     {portfolioChanged && !isGenerating && !roadmapBlocked && (
@@ -354,7 +359,29 @@ export default function ChatWindow({ onRoadmapApproved }) {
                     />
 
                     {isComparing && (
-                        <p className="engagement-hint" role="status">Comparing models…</p>
+                        <div className="chat-loading" role="status">
+                            <span className="chat-spinner" aria-hidden="true" />
+                            <div>
+                                <p className="chat-loading-title">Comparing AI recommendations…</p>
+                                <p className="chat-loading-sub">
+                                    Our AI models are evaluating your profile and career goals to provide
+                                    complementary recommendations. This may take a little longer than a
+                                    standard response.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {isLoading && !isComparing && (
+                        <div className="chat-loading" role="status">
+                            <span className="chat-spinner" aria-hidden="true" />
+                            <div>
+                                <p className="chat-loading-title">Generating personalized guidance…</p>
+                                <p className="chat-loading-sub">
+                                    Reviewing your profile, projects and interests — this can take a few seconds.
+                                </p>
+                            </div>
+                        </div>
                     )}
 
                     <ChatInput

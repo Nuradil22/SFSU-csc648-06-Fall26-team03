@@ -16,6 +16,7 @@ function ProjectWorkspace({ darkMode }) {
     const { id } = useParams();
     const [project, setProject] = useState(null);
     const [selectedModelUrl, setSelectedModelUrl] = useState(null);
+    const [selectedRevision, setSelectedRevision] = useState(null);
     const [loadedId, setLoadedId] = useState(null);
     const [error, setError] = useState("");
 
@@ -139,7 +140,7 @@ function ProjectWorkspace({ darkMode }) {
 
                         <section className="workspace-section">
                             <h2 className="section-title">Feedback</h2>
-                            <ProjectEngagement projectId={project.id} />
+                            <ProjectEngagement projectId={project.id} selectedRevision={selectedRevision} />
                         </section>
                     </div>
 
@@ -151,7 +152,10 @@ function ProjectWorkspace({ darkMode }) {
                                 <ModelRevisions
                                     projectId={project.id}
                                     canEdit={project.is_owner}
-                                    onSelectRevision={setSelectedModelUrl}
+                                    onSelectRevision={(url, revision) => {
+                                        setSelectedModelUrl(url);
+                                        setSelectedRevision(revision || null);
+                                    }}
                                 />
                             </section>
                         </aside>

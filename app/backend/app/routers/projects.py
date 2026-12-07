@@ -452,6 +452,7 @@ def list_comments(
     the comment author and the project owner."""
     project = _get_viewable_project(db, project_id, viewer)
     is_owner = viewer is not None and project.portfolio_id == viewer.id
+    labels = {r.id: r.version_label for r in project.model_revisions}
     return [
         schemas.CommentOut(
             id=c.id,
@@ -459,6 +460,9 @@ def list_comments(
             body=c.body,
             created_at=c.created_at,
             can_delete=is_owner or (viewer is not None and c.portfolio_id == viewer.id),
+            revision_id=c.revision_id,
+            revision_label=labels.get(c.revision_id) if c.revision_id else None,
+            component=c.component,
         )
         for c in project.comments
     ]
@@ -475,12 +479,21 @@ def add_comment(
     portfolio: models.Portfolio = Depends(get_current_portfolio),
     db: Session = Depends(get_db),
 ):
-    """Comment on a viewable project (login required)."""
+    """Comment on a viewable project (login required). An optional
+    revision_id targets feedback at that revision — it must belong to this
+    project. Optional `component` names the design aspect being reviewed."""
     project = _get_viewable_project(db, project_id, portfolio)
+    revision = None
+    if body.revision_id is not None:
+        revision = db.get(models.ProjectModelRevision, body.revision_id)
+        if revision is None or revision.project_id != project.id:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown revision for this project")
     comment = models.ProjectComment(
         project_id=project.id,
         portfolio_id=portfolio.id,
         body=body.body.strip(),
+        revision_id=revision.id if revision else None,
+        component=(body.component or "").strip()[:200] or None,
     )
     db.add(comment)
     db.commit()
@@ -491,6 +504,9 @@ def add_comment(
         body=comment.body,
         created_at=comment.created_at,
         can_delete=True,
+        revision_id=comment.revision_id,
+        revision_label=revision.version_label if revision else None,
+        component=comment.component,
     )
 
 

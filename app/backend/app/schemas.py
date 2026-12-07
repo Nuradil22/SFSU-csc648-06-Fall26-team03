@@ -411,6 +411,8 @@ class ModelRevisionOut(ManagedAssetOut):
 
 class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
+    revision_id: int | None = None
+    component: Annotated[Text, Field(max_length=200)] | None = None
 
 
 class CommentOut(ORMModel):
@@ -419,6 +421,9 @@ class CommentOut(ORMModel):
     body: str
     created_at: datetime
     can_delete: bool = False
+    revision_id: int | None = None
+    revision_label: str | None = None
+    component: str | None = None
 
 
 class EngagementOut(BaseModel):

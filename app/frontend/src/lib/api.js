@@ -268,9 +268,9 @@ export function getComments(projectId) {
     return request(`/projects/${projectId}/comments`, { auth: true });
 }
 
-export function addComment(projectId, body) {
+export function addComment(projectId, body, revisionId = null, component = null) {
     return request(`/projects/${projectId}/comments`, {
-        method: 'POST', body: { body }, auth: true,
+        method: 'POST', body: { body, revision_id: revisionId, component }, auth: true,
     });
 }
 

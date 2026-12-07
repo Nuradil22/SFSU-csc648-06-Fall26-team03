@@ -13,11 +13,16 @@ import "./ProjectEngagement.css";
 // Likes + comments for a project (M4 social engagement). Reads work for any
 // viewer who can see the project; liking, commenting, and deleting require
 // login, which the backend enforces as well.
-export default function ProjectEngagement({ projectId }) {
+export default function ProjectEngagement({ projectId, selectedRevision = null }) {
     const [likeCount, setLikeCount] = useState(0);
     const [liked, setLiked] = useState(false);
     const [comments, setComments] = useState([]);
     const [draft, setDraft] = useState("");
+    const [component, setComponent] = useState("");
+    // "general" = project-wide discussion; "revision" targets the revision
+    // currently open in the viewer. Defaults to general when no revision is
+    // selected or the project has no model.
+    const [scope, setScope] = useState("general");
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [busy, setBusy] = useState(""); // "", "like", "comment", or "delete"
@@ -67,9 +72,11 @@ export default function ProjectEngagement({ projectId }) {
         setBusy("comment");
         setError("");
         try {
-            const comment = await addComment(projectId, body);
+            const revisionId = scope === "revision" && selectedRevision ? selectedRevision.id : null;
+            const comment = await addComment(projectId, body, revisionId, component.trim() || null);
             setComments((previous) => [...previous, comment]);
             setDraft("");
+            setComponent("");
         } catch (err) {
             setError(err.message);
         } finally {
@@ -119,6 +126,12 @@ export default function ProjectEngagement({ projectId }) {
                         <li key={comment.id} className="comment-item">
                             <div className="comment-head">
                                 <strong>{comment.author_name}</strong>
+                                {comment.revision_label && (
+                                    <span className="comment-scope">on {comment.revision_label}</span>
+                                )}
+                                {comment.component && (
+                                    <span className="comment-component">{comment.component}</span>
+                                )}
                                 <time dateTime={comment.created_at}>
                                     {new Date(comment.created_at).toLocaleString()}
                                 </time>
@@ -141,6 +154,36 @@ export default function ProjectEngagement({ projectId }) {
 
             {loggedIn && (
                 <form className="comment-form" onSubmit={submitComment}>
+                    {selectedRevision && (
+                        <div className="comment-scope-picker" role="radiogroup" aria-label="Comment target">
+                            <label>
+                                <input
+                                    type="radio" name="comment-scope" value="general"
+                                    checked={scope === "general"}
+                                    onChange={() => setScope("general")}
+                                />
+                                General project discussion
+                            </label>
+                            <label>
+                                <input
+                                    type="radio" name="comment-scope" value="revision"
+                                    checked={scope === "revision"}
+                                    onChange={() => setScope("revision")}
+                                />
+                                Feedback on {selectedRevision.version_label}
+                            </label>
+                        </div>
+                    )}
+                    {scope === "revision" && (
+                        <input
+                            type="text"
+                            value={component}
+                            onChange={(e) => setComponent(e.target.value)}
+                            placeholder="Design aspect, e.g. gear housing"
+                            maxLength={200}
+                            aria-label="Component or design aspect"
+                        />
+                    )}
                     <textarea
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}

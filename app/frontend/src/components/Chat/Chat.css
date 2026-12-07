@@ -266,3 +266,47 @@
     opacity: 0.4;
     cursor: default;
 }
+
+/* AI request-in-progress indicator (real request state, no fabricated stages) */
+.chat-loading {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3, 12px);
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    border: 1px solid var(--color-border, #d4dbe3);
+    border-radius: var(--radius-md, 10px);
+    background: var(--color-surface-2, #f4f7fa);
+    margin: var(--space-3, 12px) 0;
+}
+
+.chat-spinner {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 2.5px solid var(--color-border-strong, #9fb0c0);
+    border-top-color: var(--color-primary, #075985);
+    animation: chat-spin 0.8s linear infinite;
+}
+
+@keyframes chat-spin {
+    to { transform: rotate(360deg); }
+}
+
+.chat-loading-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-text, #1c2733);
+}
+
+.chat-loading-sub {
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+    color: var(--color-text-muted, #5c6b7a);
+}
+
+.app.dark .chat-loading {
+    border-color: var(--color-border, #33404d);
+    background: var(--color-surface-2, #1a242e);
+}

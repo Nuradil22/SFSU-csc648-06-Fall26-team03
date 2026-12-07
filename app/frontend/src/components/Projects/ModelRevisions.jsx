@@ -40,7 +40,7 @@ export default function ModelRevisions({ projectId, canEdit, onSelectRevision })
 
     function select(revision) {
         setSelectedPath(revision.url);
-        onSelectRevision?.(revision.url);
+        onSelectRevision?.(revision.url, revision);
     }
 
     async function submitRevision(event) {

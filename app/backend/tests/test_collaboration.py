@@ -241,3 +241,53 @@ def test_delete_model_removes_all_revisions(client, auth):
     assert client.delete(f"/projects/{pid}/model", headers=auth).status_code == 204
     assert client.get(f"/projects/{pid}/model/revisions", headers=auth).json() == []
     assert client.get(f"/projects/{pid}", headers=auth).json()["model_3d"] is None
+
+
+# --- Revision-scoped feedback (final demo polish) -----------------------------
+
+def test_revision_scoped_comments(client, auth):
+    _make_public(client, auth)
+    pid = _project(client, auth)
+    other = signup(client, "reviewer@sfsu.edu", "Reviewer One")
+
+    # No revisions yet: revision_id referencing nothing must be rejected.
+    bad = client.post(f"/projects/{pid}/comments", headers=other,
+                      json={"body": "x", "revision_id": 999})
+    assert bad.status_code == 422
+
+    up = client.put(f"/projects/{pid}/model", headers=auth,
+                    files={"file": ("v1.glb", make_glb(), "model/gltf-binary")})
+    assert up.status_code == 200
+    rev = client.get(f"/projects/{pid}/model/revisions", headers=auth).json()
+    assert len(rev) == 1
+    rev_id = rev[0]["id"]
+
+    r = client.post(f"/projects/{pid}/comments", headers=other,
+                    json={"body": "Increase clearance around the gears",
+                          "revision_id": rev_id, "component": "Gear housing"})
+    assert r.status_code == 201, r.text
+    assert r.json()["revision_id"] == rev_id
+    assert r.json()["revision_label"] == "v1"
+    assert r.json()["component"] == "Gear housing"
+
+    # General comments still work alongside.
+    client.post(f"/projects/{pid}/comments", headers=other, json={"body": "Nice project"})
+    comments = client.get(f"/projects/{pid}/comments", headers=other).json()
+    rev_comments = [c for c in comments if c["revision_label"]]
+    general = [c for c in comments if not c["revision_label"]]
+    assert len(rev_comments) == 1 and len(general) == 1
+
+    # A revision from another project cannot be referenced.
+    pid2 = _project(client, auth, title="Other Project")
+    client.put(f"/projects/{pid2}/model", headers=auth,
+               files={"file": ("o.glb", make_glb(), "model/gltf-binary")})
+    other_rev = client.get(f"/projects/{pid2}/model/revisions", headers=auth).json()[0]
+    x = client.post(f"/projects/{pid}/comments", headers=other,
+                    json={"body": "x", "revision_id": other_rev["id"]})
+    assert x.status_code == 422
+
+    # Uploading v2 does not move the v1 comment.
+    client.put(f"/projects/{pid}/model", headers=auth,
+               files={"file": ("v2.glb", make_glb(), "model/gltf-binary")})
+    comments = client.get(f"/projects/{pid}/comments", headers=other).json()
+    assert comments[0]["revision_label"] == "v1"
