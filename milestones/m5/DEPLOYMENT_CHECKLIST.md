@@ -338,3 +338,57 @@ UUIDs are not authorization. Backend delivery was selected instead of signed URL
 - Prefer a known secure compatible version or temporary unavailable asset state over exposure.
 - Additive schema changes are not automatic semantic rollback safety: account for storage URLs, verification flags, frontend/backend contracts, and progress semantics.
 - Restore data only with explicit approval and a reviewed plan; no automatic drops, object deletion, or database rollback.
+
+## Final demo polish (commit 3db4529)
+
+### Schema change — revision-scoped feedback (second required migration)
+`project_comments` gains two nullable columns:
+- `revision_id INTEGER NULL REFERENCES project_model_revisions(id) ON DELETE SET NULL` (+ index)
+- `component VARCHAR(120) NULL`
+
+Nullable `revision_id` = general project discussion; populated = feedback on that revision.
+Existing comments are unaffected — no data migration, no renaming.
+
+**Production migration (additive, run AFTER new backend deploy):**
+```sql
+ALTER TABLE project_comments
+  ADD COLUMN revision_id INTEGER
+    REFERENCES project_model_revisions(id) ON DELETE SET NULL,
+  ADD COLUMN component VARCHAR(120);
+CREATE INDEX ix_project_comments_revision_id ON project_comments(revision_id);
+```
+Ordering: `uq_revision_label` and this ALTER are independent and both
+old-code-safe (old code ignores the constraint and the new columns), but
+new-backend-first remains the required order per the Phase 7A runbook.
+Rollback: `DROP INDEX`, `ALTER TABLE ... DROP COLUMN` (loses only the metadata).
+
+**Deletion semantics (verified by test):**
+- Deleting model history (`DELETE /projects/{id}/model`) SET NULLs `revision_id`:
+  revision feedback is preserved and falls back to general discussion. No
+  foreign-key errors on SQLite or PostgreSQL (both enforce FKs).
+- Deleting a project cascades comments via existing `project_id`/`portfolio_id`
+  CASCADE FKs.
+- Comment deletion unchanged: author or project owner only, 404 for others.
+
+### AI loading states
+`.chat-loading` indeterminate panel (spinner + operation-specific copy,
+`role="status"`) for: roadmap generation, model comparison, ordinary chat.
+Driven directly by existing request booleans — no fabricated stages/progress.
+
+### Deployment handoff (Ali, Nuradil, Ian)
+1. **Render (backend):** env vars per §7A.6 — `DATABASE_URL` (Postgres),
+   `SECRET_KEY` (real), `STORAGE_BACKEND=supabase`, `PUBLIC_API_URL`,
+   `allowed_origins`, `AI_PROVIDER=openai`, `OPENAI_MODEL=gpt-4o-mini`,
+   `MODEL_COMPARE_PAIR=openai:gpt-4o-mini,openai:gpt-4o`, `OPENAI_API_KEY`.
+   Deploy backend FIRST, then apply both migrations, then Vercel frontend.
+2. **Migrations:** pg_dump → duplicate-check for `uq_revision_label` → apply
+   constraint → apply comments ALTER → verify `\d` + API smoke.
+3. **Vercel:** correct repo/branch, `VITE_API_URL`/equivalent env, SPA rewrites.
+4. **Supabase:** bucket private (anon GET must fail), policy review, backfill
+   legacy `storage_path IS NULL` records.
+5. **Postgres CI:** `backend-postgres` job runs on push — must go green.
+6. **AI smoke:** one real chat + comparison call post-deploy.
+7. **Auth abuse:** rate-limit `/auth/login`+`/auth/signup` at platform level,
+   `ACCESS_TOKEN_EXPIRE_MINUTES=480` — decision required before onboarding.
+8. **Acceptance tests post-deploy:** login → portfolio → workspace → revision
+   feedback → AI guidance → roadmap; private-asset denial probe.

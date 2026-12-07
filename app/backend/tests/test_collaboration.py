@@ -291,3 +291,28 @@ def test_revision_scoped_comments(client, auth):
                files={"file": ("v2.glb", make_glb(), "model/gltf-binary")})
     comments = client.get(f"/projects/{pid}/comments", headers=other).json()
     assert comments[0]["revision_label"] == "v1"
+
+
+def test_revision_delete_preserves_comment_as_general(client, auth):
+    """Deleting model history SET NULLs revision_id: feedback survives as
+    general discussion; deleting the project cascades comments away."""
+    _make_public(client, auth)
+    pid = _project(client, auth)
+    other = signup(client, "r2@sfsu.edu", "Reviewer Two")
+    client.put(f"/projects/{pid}/model", headers=auth,
+               files={"file": ("v1.glb", make_glb(), "model/gltf-binary")})
+    rev_id = client.get(f"/projects/{pid}/model/revisions", headers=auth).json()[0]["id"]
+    client.post(f"/projects/{pid}/comments", headers=other,
+                json={"body": "scoped", "revision_id": rev_id})
+    client.post(f"/projects/{pid}/comments", headers=other, json={"body": "general"})
+
+    assert client.delete(f"/projects/{pid}/model", headers=auth).status_code == 204
+    comments = client.get(f"/projects/{pid}/comments", headers=auth).json()
+    assert len(comments) == 2
+    assert all(c["revision_label"] is None for c in comments)
+
+    # Deleting the project cascades comments.
+    pid2 = _project(client, auth, title="Doomed")
+    client.post(f"/projects/{pid2}/comments", headers=other, json={"body": "x"})
+    client.delete(f"/projects/{pid2}", headers=auth)
+    assert client.get(f"/projects/{pid2}", headers=auth).status_code == 404
