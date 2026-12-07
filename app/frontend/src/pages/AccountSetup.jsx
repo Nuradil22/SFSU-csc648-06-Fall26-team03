@@ -251,6 +251,10 @@ function AccountSetup({ darkMode }) {
 
     return (
         <main>
+            <div className="banner">
+                <h1 className="banner-title">Account Setup</h1>
+                <p>Your public profile, education, skills and career preferences</p>
+            </div>
             <form
                 className="box account-setup-form"
                 onSubmit={(event) => {
@@ -333,8 +337,8 @@ function AccountSetup({ darkMode }) {
 
                 {(status || error || shareUrl) && (
                     <div className="account-status" role="status">
-                        {status && <p>{status}</p>}
-                        {error && <p className="form-error" role="alert">{error}</p>}
+                        {status && <p className="alert alert-success">{status}</p>}
+                        {error && <p className="alert alert-error" role="alert">{error}</p>}
                         {shareUrl && <p>Your public portfolio: <a href={shareUrl}>{shareUrl}</a></p>}
                     </div>
                 )}
@@ -557,9 +561,7 @@ function AccountSetup({ darkMode }) {
 
                     </div>
 
-                    <div className="user-work">
-                        {/* Portfolio projects / Management */}
-                    </div>
+                    <div className="user-work" />
                 </div>
             </form>
         </main>

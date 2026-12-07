@@ -136,7 +136,7 @@ function LoadedModelViewer({ modelUrl, sourceUrl }) {
 
     return (
         <ModelErrorBoundary>
-            <button type="button" onClick={downloadSTL} disabled={!scene || exporting}>
+            <button type="button" className="btn btn-secondary btn-small" onClick={downloadSTL} disabled={!scene || exporting}>
                 {exporting ? 'Exporting STL...' : 'Export for CAD (STL)'}
             </button>
             <p>CAD-compatible triangle mesh, not a parametric CAD model. Scan meshes may need cleanup; verify scale and units before engineering use.</p>

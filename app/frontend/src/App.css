@@ -77,31 +77,6 @@
     margin-right: auto;
 }
 
-/* Landing page sections (About). */
-.about-section {
-    display: flex;
-    gap: var(--space-5);
-    align-items: stretch;
-    padding: var(--space-6) var(--page-pad);
-    max-width: var(--page-max);
-    margin: 0 auto;
-}
-
-.us {
-    flex: 1 1 55%;
-}
-
-.about-details {
-    flex: 1 1 45%;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-}
-
-.about-details .box {
-    flex: 1;
-}
-
 .team {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -109,22 +84,6 @@
     max-width: var(--page-max);
     margin: var(--space-5) auto;
     padding: 0 var(--page-pad);
-}
-
-.meet {
-    max-width: 720px;
-    margin: 0 auto;
-}
-
-.meet-deet {
-    color: var(--color-text-secondary);
-    margin-bottom: var(--space-2);
-}
-
-@media (max-width: 768px) {
-    .about-section {
-        flex-direction: column;
-    }
 }
 
 /* --- Switches ----------------------------------------------------------- */

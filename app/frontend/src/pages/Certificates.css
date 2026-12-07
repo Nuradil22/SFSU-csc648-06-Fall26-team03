@@ -1,7 +1,14 @@
 .certificates-page {
     color: var(--color-text);
+}
+
+.certificates-controls,
+.certificates-count,
+.certificates-list {
     max-width: var(--page-max);
-    margin: 0 auto;
+    margin-left: auto;
+    margin-right: auto;
+    width: calc(100% - 2 * var(--page-pad));
 }
 
 .certificates-header {
@@ -16,7 +23,7 @@
     display: flex;
     gap: var(--space-4);
     margin-bottom: var(--space-4);
-    padding: 0;
+    padding: var(--space-5) 0 0;
 }
 
 .certificates-controls input {
@@ -40,6 +47,7 @@
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: var(--space-4);
     padding: var(--space-5) 0;
+    padding-bottom: var(--space-7);
 }
 
 .certificate-card {
@@ -89,7 +97,7 @@
 
 @media (max-width: 600px) {
     .certificates-page {
-        padding: 0 var(--page-pad);
+        padding: 0;
     }
 
     .certificates-controls {

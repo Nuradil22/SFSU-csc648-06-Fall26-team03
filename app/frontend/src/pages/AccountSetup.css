@@ -2,6 +2,9 @@
 .account-setup-form {
     display: flex;
     flex-direction: column;
+    max-width: var(--page-max);
+    margin: var(--space-5) auto;
+    width: calc(100% - 2 * var(--page-pad));
 }
 
 .account-setup-form button {
@@ -41,18 +44,28 @@
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    align-items: stretch;
-    border-bottom: 1px solid var(--color-border-strong);
+    align-items: center;
+    gap: var(--space-5);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .app.dark .account-form-header {
     border-color: var(--color-border);
 }
 
-.account-header-fields,
-.pfp-holder,
+.account-header-fields {
+    flex: 1 1 45%;
+    min-width: 0;
+}
+
+.pfp-holder {
+    flex: 0 0 auto;
+}
+
 .header-btns {
-    width: 33%;
+    flex: 1 1 25%;
+    min-width: 0;
 }
 
 .account-header-fields {
@@ -75,7 +88,8 @@
 
 .header-label {
     width: 20%;
-    padding: 5px;
+    min-width: 4rem;
+    padding: 5px 0;
     margin: 3px 0;
 }
 
@@ -112,15 +126,15 @@
 }
 
 .profile-pic {
-    width: 10rem;
-    height: 10rem;
+    width: 8rem;
+    height: 8rem;
     box-sizing: border-box;
     border: 1px solid var(--color-border-strong);
     border-radius: 50%;
     overflow: hidden;
     object-fit: cover;
     background: var(--color-surface-2);
-    transform: translateY(50%);
+    transform: none;
 }
 
 .app.dark .profile-pic {
@@ -144,12 +158,12 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: center;
-    margin-right: 2%;
+    align-items: stretch;
 }
 
 .header-btn {
-    width: 50%;
+    width: 100%;
+    margin: 3px 0;
 }
 
 /* Main content layout */
@@ -157,17 +171,16 @@
 .form-body {
     display: flex;
     flex-direction: row;
-    min-height: 100vh;
-    padding: 0;
+    padding: var(--space-5) 0 0;
 }
 
 .user-details {
     display: flex;
     flex-direction: column;
-    width: 30%;
-    min-height: 100%;
+    width: 100%;
+    min-width: 0;
     margin: 0;
-    padding-right: 1rem;
+    padding-right: 0;
     border-right: 1px solid var(--color-border-strong);
     box-sizing: border-box;
 }
@@ -177,12 +190,7 @@
 }
 
 .user-work {
-    display: flex;
-    flex-direction: column;
-    width: 70%;
-    min-height: 100%;
-    margin: 0;
-    box-sizing: border-box;
+    display: none;
 }
 
 /* Education, certificates, skills, and preferences */
@@ -298,4 +306,9 @@
     .header-value {
         width: 100%;
     }
+}
+
+.account-section .entry-card,
+.account-section > .entry-value {
+    max-width: 560px;
 }
