@@ -11,7 +11,7 @@ import "./ModelViewer.css";
 // Fraction of the viewer the model should fill on first load
 const FIT_FILL = 0.7;
 
-function Model({ url, onLoaded }) {
+function Model({ url, onLoaded, fitRef }) {
     const { scene } = useGLTF(url);
     const get = useThree((state) => state.get);
     const size = useThree((state) => state.size);
@@ -62,7 +62,22 @@ function Model({ url, onLoaded }) {
             controls.maxDistance = distance * 4;
             controls.update();
         }
-    }, [scene, get, size, url]);
+
+        // Expose a fit-to-model reset for the viewer toolbar.
+        if (fitRef) {
+            fitRef.current = () => {
+                const { camera: cam, controls: ctrls } = get();
+                const dir = cam.position.clone().sub(sphere.center).normalize();
+                if (dir.lengthSq() === 0) dir.set(0, 0, 1);
+                cam.position.copy(sphere.center).addScaledVector(dir, distance);
+                cam.updateProjectionMatrix();
+                if (ctrls) {
+                    ctrls.target.copy(sphere.center);
+                    ctrls.update();
+                }
+            };
+        }
+    }, [scene, get, size, url, fitRef]);
 
     return <primitive object={scene} />;
 }
@@ -81,8 +96,14 @@ class ModelErrorBoundary extends Component {
     render() {
         if (this.state.failed) {
             return (
-                <div className="model-viewer model-viewer-message">
+                <div className="model-viewer model-viewer-message" role="alert">
                     Could not load the 3D model for this project.
+                    {this.props.onRetry && (
+                        <button type="button" className="btn btn-secondary btn-small"
+                            onClick={() => { this.setState({ failed: false }); this.props.onRetry(); }}>
+                            Retry
+                        </button>
+                    )}
                 </div>
             );
         }
@@ -102,7 +123,10 @@ function LoadedModelViewer({ modelUrl, sourceUrl }) {
     const [scene, setScene] = useState(null);
     const [exporting, setExporting] = useState(false);
     const [exportError, setExportError] = useState("");
+    const [attempt, setAttempt] = useState(0);
     const active = useRef(true);
+    const fitRef = useRef(null);
+    const containerRef = useRef(null);
 
     useEffect(() => {
         active.current = true;
@@ -134,21 +158,41 @@ function LoadedModelViewer({ modelUrl, sourceUrl }) {
         }
     }
 
+    function toggleFullscreen() {
+        const el = containerRef.current;
+        if (!el) return;
+        if (document.fullscreenElement === el) {
+            document.exitFullscreen();
+        } else {
+            el.requestFullscreen?.();
+        }
+    }
+
     return (
-        <ModelErrorBoundary>
-            <button type="button" className="btn btn-secondary btn-small" onClick={downloadSTL} disabled={!scene || exporting}>
-                {exporting ? 'Exporting STL...' : 'Export for CAD (STL)'}
-            </button>
-            <p>CAD-compatible triangle mesh, not a parametric CAD model. Scan meshes may need cleanup; verify scale and units before engineering use.</p>
+        <ModelErrorBoundary onRetry={() => setAttempt((n) => n + 1)}>
+            <div className="model-toolbar">
+                <button type="button" className="btn btn-secondary btn-small" onClick={downloadSTL} disabled={!scene || exporting}>
+                    {exporting ? 'Exporting STL...' : 'Export for CAD (STL)'}
+                </button>
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => fitRef.current?.()} disabled={!scene}
+                    aria-label="Reset camera to fit the model">
+                    Reset view
+                </button>
+                <button type="button" className="btn btn-secondary btn-small" onClick={toggleFullscreen}
+                    aria-label="Expand the model viewer">
+                    Expand
+                </button>
+            </div>
+            <p className="model-hint">Drag to rotate, right-drag to pan, scroll to zoom. CAD-compatible triangle mesh, not a parametric CAD model.</p>
             {exportError && <p className="form-error" role="alert">{exportError}</p>}
-            <div className="model-viewer">
-                <Canvas camera={{ position: [0, 0, 4], fov: 45 }}>
+            <div className="model-viewer" ref={containerRef}>
+                <Canvas key={attempt} camera={{ position: [0, 0, 4], fov: 45 }}>
                     <ambientLight intensity={0.6} />
                     <directionalLight position={[4, 6, 4]} intensity={1.2} />
                     <Suspense fallback={null}>
-                        <Model url={modelUrl} onLoaded={setScene} />
+                        <Model url={modelUrl} onLoaded={setScene} fitRef={fitRef} />
                     </Suspense>
-                    <OrbitControls enablePan={false} makeDefault />
+                    <OrbitControls enablePan makeDefault />
                 </Canvas>
             </div>
         </ModelErrorBoundary>

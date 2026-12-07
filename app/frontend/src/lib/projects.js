@@ -15,5 +15,6 @@ export function toProjectProps(project) {
         images: project.images.map((image) => ({ src: image.url, alt: image.label })),
         links: project.links.map((link) => ({ label: link.label || link.url, url: link.url, type: link.link_type })),
         model: project.model_3d?.url ?? null,
+        technologies: project.technologies ?? [],
     };
 }

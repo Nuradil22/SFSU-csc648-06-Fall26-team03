@@ -41,6 +41,7 @@ function CreateProject({ darkMode }) {
     const [title, setTitle] = useState("");
     const [date, setDate] = useState("");
     const [subject, setSubject] = useState("");
+    const [technologies, setTechnologies] = useState("");
     const [blocks, setBlocks] = useState([]);
     const [images, setImages] = useState([]);
     const [links, setLinks] = useState([]);
@@ -63,6 +64,7 @@ function CreateProject({ darkMode }) {
                 setTitle(project.title);
                 setDate(project.project_date || "");
                 setSubject(project.subject || "");
+                setTechnologies((project.technologies || []).join(", "));
                 setBlocks(
                     project.content_blocks.length
                         ? project.content_blocks
@@ -91,8 +93,20 @@ function CreateProject({ darkMode }) {
             title: title.trim(),
             project_date: date.trim() || null,
             subject: subject.trim() || null,
+            technologies: technologies.split(",").map((tech) => tech.trim()).filter(Boolean),
             content_blocks: blocks,
             description: blocksToText(blocks),
+        };
+
+        // Every stage runs independently so one failed upload never discards
+        // work that already saved; failures are reported by name, not hidden.
+        const failures = [];
+        const track = (label) => async (step) => {
+            try {
+                await step();
+            } catch (err) {
+                failures.push(`${label}: ${err.message}`);
+            }
         };
 
         let project = null;
@@ -101,18 +115,18 @@ function CreateProject({ darkMode }) {
 
             // Upload or remove the project's 3D model.
             if (modelFile) {
-                await uploadProjectModel(project.id, modelFile);
+                await track("the 3D model upload failed")(() => uploadProjectModel(project.id, modelFile));
             } else if (removeModel && savedModel) {
-                await removeProjectModel(project.id);
+                await track("removing the 3D model failed")(() => removeProjectModel(project.id));
             }
 
             // Images: delete removed ones, upload new ones.
             const keptImageIds = new Set(images.filter((image) => image.saved).map((image) => image.id));
             for (const image of saved.images.filter((image) => !keptImageIds.has(image.id))) {
-                await removeProjectMedia(project.id, image.id);
+                await track(`removing image "${image.alt || image.id}" failed`)(() => removeProjectMedia(project.id, image.id));
             }
             for (const image of images.filter((image) => image.file)) {
-                await uploadProjectImage(project.id, image.file, image.alt);
+                await track(`uploading image "${image.alt || image.file?.name || "image"}" failed`)(() => uploadProjectImage(project.id, image.file, image.alt));
             }
 
             // Links can't be edited in place: changed or removed ones are deleted,
@@ -121,21 +135,28 @@ function CreateProject({ darkMode }) {
             for (const old of saved.links) {
                 const current = filledLinks.find((link) => link.id === old.id);
                 if (!current || !sameLink(current, old)) {
-                    await removeProjectMedia(project.id, old.id);
+                    await track(`removing link "${old.label || old.url}" failed`)(() => removeProjectMedia(project.id, old.id));
                 }
             }
             for (const link of filledLinks) {
                 const old = saved.links.find((savedLink) => savedLink.id === link.id);
                 if (!old || !sameLink(link, old)) {
-                    await addProjectLink(project.id, {
+                    await track(`saving link "${link.url.trim()}" failed`)(() => addProjectLink(project.id, {
                         label: link.label.trim() || link.url.trim(),
                         url: link.url.trim(),
                         link_type: link.type.trim(),
-                    });
+                    }));
                 }
             }
 
-            navigate("/portfolio");
+            if (failures.length > 0) {
+                // Metadata saved; whatever failed needs an explicit retry path
+                // on the edit page, which reloads the true server state.
+                setError(`Project saved, but ${failures.join("; ")}. Review and retry below — saved work was kept.`);
+                navigate(`/projects/${project.id}/edit`, { replace: true });
+                return;
+            }
+            navigate(`/projects/${project.id}`);
         } catch (err) {
             if (project && !isEditing) {
                 // The project itself was created, so retrying here would make a duplicate.
@@ -192,6 +213,13 @@ function CreateProject({ darkMode }) {
                             value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200}/>
                     </div>
 
+                    <div className="form-field header-field">
+                        <label htmlFor="project-technologies">Technologies</label>
+                        <input id="project-technologies" name="technologies" type="text" placeholder="e.g. Python, React, Arduino"
+                            value={technologies} onChange={(event) => setTechnologies(event.target.value)} maxLength={500}/>
+                        <p className="field-hint">Optional — comma-separated, used for search and your project tags.</p>
+                    </div>
+
                 </div>
 
                 <DescriptionEditor blocks={blocks} setBlocks={setBlocks} />
@@ -201,7 +229,7 @@ function CreateProject({ darkMode }) {
                 <div className="project-model-editor">
                     <h2>3D Project Model</h2>
                     <p className="model-instructions">
-                        Upload a 3D model of your project. GLB files exported from Scaniverse are supported.
+                        Upload a 3D model of your project. GLB and self-contained glTF files are supported; GLB exported from Scaniverse works best.
                     </p>
 
                     <div className="model-dropzone">
@@ -218,17 +246,17 @@ function CreateProject({ darkMode }) {
                                 ? modelFile.name
                                 : savedModel && !removeModel
                                     ? savedModel.original_filename || "Existing 3D model"
-                                    : "GLB files only"}
+                                    : "GLB or glTF files only"}
                         </span>
 
                         <label htmlFor="project-model" className="model-upload-button">
-                            {modelFile || (savedModel && !removeModel) ? "Choose Another Model" : "Choose GLB File"}
+                            {modelFile || (savedModel && !removeModel) ? "Choose Another Model" : "Choose Model File"}
                         </label>
 
                         <input
                             id="project-model"
                             type="file"
-                            accept=".glb,model/gltf-binary"
+                            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
                             hidden
                             onChange={(event) => {
                                 const file = event.target.files?.[0];
@@ -238,8 +266,8 @@ function CreateProject({ darkMode }) {
                                     return;
                                 }
 
-                                if (!file.name.toLowerCase().endsWith(".glb")) {
-                                    setError("Please select a .glb file.");
+                                if (!/\.(glb|gltf)$/i.test(file.name)) {
+                                    setError("Please select a .glb or .gltf file.");
                                     event.target.value = "";
                                     setModelFile(null);
                                     return;
@@ -256,6 +284,7 @@ function CreateProject({ darkMode }) {
                                 type="button"
                                 className="model-remove-button"
                                 onClick={() => {
+                                    if (!window.confirm("Removing this model also deletes its entire revision history, including every earlier version stored on the server. This cannot be undone. Continue?")) return;
                                     setRemoveModel(true);
                                     setModelFile(null);
                                 }}

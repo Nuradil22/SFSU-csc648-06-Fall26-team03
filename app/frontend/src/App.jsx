@@ -13,6 +13,7 @@ import CreateProject from "./pages/CreateProject";
 import AccountSetup from "./pages/AccountSetup";
 import Certificates from "./pages/Certificates";
 import Explore from "./pages/Explore";
+import ProjectWorkspace from "./pages/ProjectWorkspace";
 import SharedPortfolio from "./pages/SharedPortfolio";
 import Dashboard from "./pages/Dashboard";
 
@@ -62,6 +63,7 @@ function App() {
                     <Route path="/portfolio" element={<Portfolio darkMode={darkMode}/>} />
                     <Route path="/projects/new" element={<CreateProject darkMode={darkMode}/>} />
                     <Route path="/projects/:id/edit" element={<CreateProject darkMode={darkMode}/>} />
+                    <Route path="/projects/:id" element={<ProjectWorkspace darkMode={darkMode}/>} />
                     <Route path="/explore" element={<Explore darkMode={darkMode}/>} />
                     <Route path="/p/:shareToken" element={<SharedPortfolio darkMode={darkMode}/>} />
                     <Route path="/resources/certificates" element={<Certificates darkMode={darkMode} />} />

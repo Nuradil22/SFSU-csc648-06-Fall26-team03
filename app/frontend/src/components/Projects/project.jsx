@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 import './project.css';
 import ProjectDescription from "./projectDescription";
 import ModelViewer from "../ModelViewer/ModelViewer";
@@ -6,25 +7,41 @@ import ModelRevisions from "./ModelRevisions";
 import ProjectEngagement from "./ProjectEngagement";
 import AssetImage from '../ModelViewer/AssetImage';
 
-function Project({name, date, type, description, images = [], links = [], model, owner, darkMode, children, projectId, canEdit = false}) {
+function Project({name, date, type, description, images = [], links = [], model, owner, darkMode, children, projectId, canEdit = false, technologies = []}) {
 
     // this will be used to track if each project box is collapsed or expanded
     const [expanded, setExpanded] = useState(false);
     // The revision the viewer is currently showing (defaults to the current model)
     const [selectedModelUrl, setSelectedModelUrl] = useState(null);
+    const inRouter = useInRouterContext();
+    const workspaceHref = projectId ? `/projects/${projectId}` : null;
 
     return (
 
         <article className={`box project-box project-card ${expanded ? "expanded" : ""}`}>
-            <button className="project-header" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-                <div className="project-metadata">  
-                    <h3>{date}</h3>
-                    <h2>{name}</h2>
-                    <h3>{type}</h3>
-                    {owner && <p className="project-owner">by {owner}</p>}
-                </div>
-                <span>{expanded ? "-" : "+"}</span>
-            </button>
+            <div className="project-card-head">
+                {images[0] && (
+                    <AssetImage src={images[0].src} alt={`${name} preview`}
+                        className="project-card-thumb" />
+                )}
+                <button className="project-header" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+                    <div className="project-metadata">
+                        <h3>{date}</h3>
+                        <h2>{name}</h2>
+                        <h3>{type}</h3>
+                        {owner && <p className="project-owner">by {owner}</p>}
+                        {technologies.length > 0 && (
+                            <div className="project-tags">
+                                {technologies.map((tech) => <span key={tech} className="tag">{tech}</span>)}
+                            </div>
+                        )}
+                    </div>
+                    <span>{expanded ? "-" : "+"}</span>
+                </button>
+                {workspaceHref && (inRouter
+                    ? <Link className="project-open-link" to={workspaceHref}>Open project</Link>
+                    : <a className="project-open-link" href={workspaceHref}>Open project</a>)}
+            </div>
 
             {expanded && (
                 <div className="project-details">

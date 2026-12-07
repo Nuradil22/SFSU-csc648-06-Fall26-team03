@@ -24,6 +24,9 @@ export default function ModelRevisions({ projectId, canEdit, onSelectRevision })
             .then((list) => {
                 if (!live) return;
                 setRevisions(list);
+                // The viewer starts on the current version; mark it selected
+                // so "current" and "viewed" are never ambiguous.
+                setSelectedPath((prev) => prev ?? list.find((r) => r.is_current)?.url ?? null);
                 setLoadedId(projectId);
             })
             .catch((err) => {

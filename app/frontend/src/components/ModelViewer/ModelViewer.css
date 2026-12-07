@@ -11,6 +11,25 @@
     touch-action: none;
 }
 
+.model-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.model-hint {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-faint);
+}
+
+.model-viewer:fullscreen {
+    height: 100%;
+    border-radius: 0;
+    border: none;
+}
+
 .model-viewer-message {
     display: flex;
     flex-direction: column;

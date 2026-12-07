@@ -86,10 +86,10 @@ function Explore({ darkMode }) {
             </form>
 
             <div className="portfolio-body">
-                {loading && <p>Loading projects... (the server may take up to a minute to wake up)</p>}
-                {error && <p className="form-error" role="alert">{error}</p>}
+                {loading && <p className="loading-state" role="status">Loading projects... (the server may take up to a minute to wake up)</p>}
+                {error && <p className="alert alert-error" role="alert">{error}</p>}
                 {!loading && !error && projects.length === 0 && (
-                    <p>No projects found{search || category ? " for that search" : ""}.</p>
+                    <p className="empty-state">No projects found{search || category ? " for that search" : ""}.</p>
                 )}
 
                 <div className="project-box">
