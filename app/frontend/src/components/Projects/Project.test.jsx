@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Project from "./Project";
+import Project from "./project";
 
 vi.mock("./projectDescription", () => ({
     default: ({ blocks, darkMode }) => (
