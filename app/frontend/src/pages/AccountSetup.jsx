@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./AccountSetup.css";
-import defaultPfp from "../assets/Team/generic-icon.png";
 import {
     certificates as certificatesApi,
     education as educationApi,
@@ -33,24 +32,25 @@ const SECTIONS = {
     degrees: {
         api: educationApi,
         portfolioKey: "education",
-        // The form has one "Degree" box holding degree and major together
-        // (e.g. "B.S. Computer Science"), so major is folded into it, and only a
-        // graduation year is asked for.
+        // Degree and major are separate fields so both round-trip intact.
+        // Graduation uses year+month; the stored day's first-of-month is a
+        // storage convention, never shown to the student.
         fromApi: (edu) => ({
-            degree: [edu.degree, edu.major].filter(Boolean).join(" "),
+            degree: edu.degree || "",
+            major: edu.major || "",
             institution: edu.school_name,
-            year: edu.graduation_date ? edu.graduation_date.slice(0, 4) : "",
+            month: edu.graduation_date ? edu.graduation_date.slice(0, 7) : "",
         }),
         toApi: (entry) => ({
             school_name: entry.institution.trim(),
             degree: entry.degree.trim() || null,
-            major: null,
-            graduation_date: entry.year ? `${entry.year}-05-31` : null,
+            major: entry.major.trim() || null,
+            graduation_date: entry.month ? `${entry.month}-01` : null,
         }),
-        isBlank: (entry) => !entry.degree.trim() && !entry.institution.trim(),
+        isBlank: (entry) => !entry.degree.trim() && !entry.major.trim() && !entry.institution.trim(),
         validate: (entry) =>
             (!entry.institution.trim() && "Each degree needs an institution.") ||
-            (entry.year && !validYear(entry.year) && "Graduation year must be between 1950 and 2100."),
+            (entry.month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month) && "Graduation must be a valid year and month."),
     },
     certificates: {
         api: certificatesApi,
@@ -104,12 +104,15 @@ async function syncSection(section, entries, savedEntries) {
 function AccountSetup({ darkMode }) {
     const [isEditing, setIsEditing] = useState(true);
 
-    // Profile pictures aren't stored by the backend yet, so this stays local.
-    const [profilePic, setProfilePic] = useState(defaultPfp);
+    // Profile photos aren't stored by the backend yet; initials are shown
+    // instead of a misleading local-only preview.
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [location, setLocation] = useState("");
+    const [headline, setHeadline] = useState("");
+    const [bio, setBio] = useState("");
+    const [careerInterests, setCareerInterests] = useState("");
 
     const [skills, setSkills] = useState([]);
 
@@ -131,6 +134,9 @@ function AccountSetup({ darkMode }) {
         setName(portfolio.name);
         setEmail(portfolio.email);
         setLocation(portfolio.location || "");
+        setHeadline(portfolio.headline || "");
+        setBio(portfolio.bio || "");
+        setCareerInterests((portfolio.career_interests || []).join(", "));
 
         const loaded = {};
         for (const [key, section] of Object.entries(SECTIONS)) {
@@ -144,7 +150,8 @@ function AccountSetup({ darkMode }) {
 
         setShareUrl(portfolio.share_url ? `${window.location.origin}${new URL(portfolio.share_url).pathname}` : "");
         // Brand-new accounts (straight from sign-up) start in edit mode.
-        const hasProfile = portfolio.location || Object.values(SECTIONS).some((section) => portfolio[section.portfolioKey].length);
+        const hasProfile = portfolio.location || portfolio.headline || portfolio.bio || portfolio.career_interests?.length
+            || Object.values(SECTIONS).some((section) => portfolio[section.portfolioKey].length);
         setIsEditing(!hasProfile);
     }, []);
 
@@ -172,7 +179,14 @@ function AccountSetup({ darkMode }) {
 
         setStatus("Saving...");
         try {
-            const portfolio = await updateMyPortfolio({ name: name.trim(), location: location.trim() || null });
+            const interests = careerInterests.split(",").map((item) => item.trim()).filter(Boolean);
+            const portfolio = await updateMyPortfolio({
+                name: name.trim(),
+                location: location.trim() || null,
+                headline: headline.trim() || null,
+                bio: bio.trim() || null,
+                career_interests: interests,
+            });
             saveAuth({ access_token: getToken(), user: { ...JSON.parse(localStorage.getItem("user") || "{}"), name: portfolio.name } });
 
             for (const [key, section] of Object.entries(SECTIONS)) {
@@ -233,13 +247,6 @@ function AccountSetup({ darkMode }) {
         );
     }
 
-    function handleProfilePicChange(event) {
-        const file = event.target.files[0];
-
-        if (file && file.type.startsWith("image/")) {
-            setProfilePic(URL.createObjectURL(file));
-        }
-    }
 
     if (!isLoggedIn) {
         return (
@@ -296,18 +303,49 @@ function AccountSetup({ darkMode }) {
                                 <p className="header-value">{location || "No location provided"}</p>
                             )}
                         </div>
+
+                        <div className="account-form-field account-header-field">
+                            <label className="header-label" htmlFor="user-headline">
+                                Headline
+                            </label>
+                            {isEditing ? (
+                                <input id="user-headline" className="header-input" name="headline" type="text" placeholder="e.g. Mechanical engineering student" value={headline} onChange={(event) => setHeadline(event.target.value)} />
+                            ) : (
+                                <p className="header-value">{headline || "No headline provided"}</p>
+                            )}
+                        </div>
+
+                        <div className="account-form-field account-header-field">
+                            <label className="header-label" htmlFor="user-interests">
+                                Career interests
+                            </label>
+                            {isEditing ? (
+                                <>
+                                    <input id="user-interests" className="header-input" name="career_interests" type="text" placeholder="e.g. Robotics, Aerospace, or leave as Undecided" value={careerInterests} onChange={(event) => setCareerInterests(event.target.value)} />
+                                    <p className="field-hint">Comma-separated. "Undecided" is a valid answer.</p>
+                                </>
+                            ) : (
+                                <p className="header-value">{careerInterests || "No career interests provided"}</p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="account-form-field account-bio-field">
+                        <label className="header-label" htmlFor="user-bio">
+                            About you <span className="field-optional">(optional)</span>
+                        </label>
+                        {isEditing ? (
+                            <textarea id="user-bio" className="header-input" name="bio" rows={3} placeholder="A short introduction shown on your public portfolio." value={bio} onChange={(event) => setBio(event.target.value)} />
+                        ) : (
+                            <p className="header-value">{bio || "No bio provided"}</p>
+                        )}
                     </div>
 
 
                     <div className="pfp-holder">
-                        {isEditing ? (
-                            <label className="pfp-upload-btn" title="Change profile picture">
-                                <img src={profilePic} alt="Profile" className="profile-pic"/>
-                                <input type="file" accept="image/*" onChange={handleProfilePicChange}/>
-                            </label>
-                        ) : (
-                            <img src={profilePic} alt="Profile" className="profile-pic"/>
-                        )}
+                        <div className="profile-pic profile-initials" aria-hidden="true">
+                            {(name || "?").trim().split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+                        </div>
                     </div>
 
                     <div className="header-btns">
@@ -353,15 +391,6 @@ function AccountSetup({ darkMode }) {
                             {degrees.map((degree) => (
                                 <div className="entry-card" key={degree.id}>
                                     <label>
-                                        Degree
-                                        {isEditing ? (
-                                            <input type="text" value={degree.degree} placeholder="e.g. B.S. Computer Science" onChange={(event) => updateEntry(setDegrees, degree.id, "degree", event.target.value)} />
-                                        ) : (
-                                            <p className="entry-value">{degree.degree || "Degree not provided"}</p>
-                                        )}
-                                    </label>
-
-                                    <label>
                                         Institution
                                         {isEditing ? (
                                             <input type="text" value={degree.institution} placeholder="e.g. Example University" onChange={(event) => updateEntry(setDegrees, degree.id, "institution", event.target.value)} />
@@ -371,11 +400,29 @@ function AccountSetup({ darkMode }) {
                                     </label>
 
                                     <label>
-                                        Graduation year
+                                        Degree
                                         {isEditing ? (
-                                            <input type="number" value={degree.year} placeholder="e.g. 2026" onChange={(event) => updateEntry(setDegrees, degree.id, "year", event.target.value)} />
+                                            <input type="text" value={degree.degree} placeholder="e.g. B.S." onChange={(event) => updateEntry(setDegrees, degree.id, "degree", event.target.value)} />
                                         ) : (
-                                            <p className="entry-value">{degree.year || "Graduation year not provided"}</p>
+                                            <p className="entry-value">{degree.degree || "Degree not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Major / field of study
+                                        {isEditing ? (
+                                            <input type="text" value={degree.major} placeholder="e.g. Computer Science" onChange={(event) => updateEntry(setDegrees, degree.id, "major", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{degree.major || "Major not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Expected graduation
+                                        {isEditing ? (
+                                            <input type="month" value={degree.month} onChange={(event) => updateEntry(setDegrees, degree.id, "month", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{degree.month || "Graduation not provided"}</p>
                                         )}
                                     </label>
 
@@ -392,7 +439,7 @@ function AccountSetup({ darkMode }) {
                             )}
 
                             {isEditing && (
-                                <button type="button" onClick={() => addEntry(setDegrees, { degree: "", institution: "", year: "" })}>
+                                <button type="button" onClick={() => addEntry(setDegrees, { degree: "", major: "", institution: "", month: "" })}>
                                     + Add degree
                                 </button>
                             )}

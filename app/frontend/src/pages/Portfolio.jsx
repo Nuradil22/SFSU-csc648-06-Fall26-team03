@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import './portfolio.css';
 import Project from '../components/Projects/project';
-import { deleteProject, getCurrentUser, getMyProjects, getToken, getPortfolioVisibility, setPortfolioVisibility } from '../lib/api';
+import { deleteProject, getCurrentUser, getMyPortfolio, getMyProjects, getToken, getPortfolioVisibility, setPortfolioVisibility } from '../lib/api';
 import { toProjectProps } from '../lib/projects';
 
 function Portfolio ({ darkMode }){
@@ -17,6 +17,12 @@ function Portfolio ({ darkMode }){
     const [visibility, setVisibility] = useState(null);
     const [savingVisibility, setSavingVisibility] = useState(false);
     const [visibilityError, setVisibilityError] = useState("");
+    const [identity, setIdentity] = useState(null);
+
+    useEffect(() => {
+        if (!isLoggedIn) return;
+        getMyPortfolio().then(setIdentity).catch(() => {});
+    }, [isLoggedIn]);
 
     async function loadVisibility() {
         try {
@@ -89,6 +95,10 @@ function Portfolio ({ darkMode }){
         <main>
             <div className ="banner">
                 <h1 className="banner-title">{user?.name ? `${user.name}'s Portfolio` : "Your Portfolio"}</h1>
+                {identity?.headline && <p>{identity.headline}</p>}
+                {identity?.career_interests?.length > 0 && (
+                    <p>Interested in: {identity.career_interests.join(", ")}</p>
+                )}
             </div>
 
             <div className="portfolio-body">

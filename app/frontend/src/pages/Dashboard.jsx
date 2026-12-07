@@ -93,21 +93,21 @@ function Dashboard({ darkMode }) {
     const certificates = portfolio?.certificates || [];
     const jobPreferences = portfolio?.job_preferences || [];
 
-    // These are the actual sections users can complete in Account Setup.
+    const careerInterests = portfolio?.career_interests || [];
+
+    // Essentials only — optional sections (certificates, experience, projects)
+    // never count against a student's completion.
     const profileSections = [
-        Boolean(portfolio?.name),
-        Boolean(portfolio?.email),
-        Boolean(portfolio?.location),
-        education.length > 0,
-        certificates.length > 0,
-        skills.length > 0,
-        jobPreferences.length > 0
+        { label: "education", done: education.length > 0 },
+        { label: "skills", done: skills.length > 0 },
+        { label: "career interests", done: careerInterests.length > 0 }
     ];
 
-    const completedSections = profileSections.filter(Boolean).length;
+    const completedSections = profileSections.filter(section => section.done).length;
     const profileProgress = Math.round(
         (completedSections / profileSections.length) * 100
     );
+    const nextProfileStep = profileSections.find(section => !section.done)?.label || null;
 
     const recentProjects = [...projects]
         .sort((a, b) =>
@@ -182,12 +182,15 @@ function Dashboard({ darkMode }) {
                             <div className="dashboard-profile-info">
                                 <div>
                                     <h3>{name}</h3>
-                                    <p>{portfolio?.email || user?.email || "No email provided"}</p>
+                                    {portfolio?.headline && <p>{portfolio.headline}</p>}
                                     <p>{portfolio?.location || "No location added yet"}</p>
+                                    {careerInterests.length > 0 && (
+                                        <p>Interested in: {careerInterests.join(", ")}</p>
+                                    )}
                                 </div>
 
                                 <div className="dashboard-completion">
-                                    <h3>Profile Completion</h3>
+                                    <h3>Profile Essentials</h3>
                                     <p>{profileProgress}%</p>
 
                                     <div className="dashboard-progress">
@@ -199,7 +202,9 @@ function Dashboard({ darkMode }) {
                                     </div>
 
                                     <small>
-                                        {completedSections} of {profileSections.length} sections completed
+                                        {nextProfileStep
+                                            ? `Next step: add your ${nextProfileStep}.`
+                                            : "All essentials complete."}
                                     </small>
                                 </div>
                             </div>
@@ -217,11 +222,11 @@ function Dashboard({ darkMode }) {
                             ) : (
                                 education.map(item => (
                                     <div className="dashboard-list-item" key={item.id}>
-                                        <h3>{item.degree || "Degree not specified"}</h3>
+                                        <h3>{[item.degree, item.major].filter(Boolean).join(" in ") || "Degree not specified"}</h3>
                                         <p>{item.school_name}</p>
                                         {item.graduation_date && (
                                             <p>
-                                                Graduation: {item.graduation_date.slice(0, 4)}
+                                                Graduation: {item.graduation_date.slice(0, 7)}
                                             </p>
                                         )}
                                     </div>
@@ -341,8 +346,12 @@ function Dashboard({ darkMode }) {
                                                 </small>
 
                                                 <div>
+                                                    <Link to={`/projects/${project.id}`}>
+                                                        Open project
+                                                    </Link>
+                                                    {" · "}
                                                     <Link to={`/projects/${project.id}/edit`}>
-                                                        Edit Project
+                                                        Edit
                                                     </Link>
                                                 </div>
                                             </div>
