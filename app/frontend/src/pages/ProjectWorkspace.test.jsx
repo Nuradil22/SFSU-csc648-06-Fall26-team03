@@ -56,9 +56,9 @@ const project = {
     is_owner: false,
 };
 
-function renderWorkspace() {
+function renderWorkspace(entry) {
     return render(
-        <MemoryRouter initialEntries={["/projects/7"]}>
+        <MemoryRouter initialEntries={[entry || "/projects/7"]}>
             <Routes>
                 <Route path="/projects/:id" element={<ProjectWorkspace darkMode={false} />} />
             </Routes>
@@ -114,6 +114,37 @@ describe("ProjectWorkspace", () => {
         await user.click(await screen.findByRole("button", { name: "Select revision" }));
         await waitFor(() =>
             expect(screen.getByTestId("model-viewer")).toHaveTextContent("/uploads/rev1.glb"));
+    });
+
+    it("shows a contextual back link to the explore search it came from", async () => {
+        getProject.mockResolvedValue(project);
+        renderWorkspace({ pathname: "/projects/7", state: { from: "/explore?search=gear&category=ME" } });
+        const back = await screen.findByRole("link", { name: /Back to Explore/ });
+        expect(back).toHaveAttribute("href", "/explore?search=gear&category=ME");
+    });
+
+    it("shows Back to My Portfolio when opened from the owner portfolio", async () => {
+        getProject.mockResolvedValue({ ...project, is_owner: true });
+        renderWorkspace({ pathname: "/projects/7", state: { from: "/portfolio" } });
+        expect(await screen.findByRole("link", { name: /Back to My Portfolio/ })).toHaveAttribute("href", "/portfolio");
+    });
+
+    it("shows Back to Portfolio when opened from a shared portfolio", async () => {
+        getProject.mockResolvedValue(project);
+        renderWorkspace({ pathname: "/projects/7", state: { from: "/p/tok123" } });
+        expect(await screen.findByRole("link", { name: /Back to Portfolio/ })).toHaveAttribute("href", "/p/tok123");
+    });
+
+    it("falls back to Explore for direct entry or external return paths", async () => {
+        getProject.mockResolvedValue(project);
+        renderWorkspace();
+        expect(await screen.findByRole("link", { name: /Back to Explore/ })).toHaveAttribute("href", "/explore");
+    });
+
+    it("rejects external return destinations", async () => {
+        getProject.mockResolvedValue(project);
+        renderWorkspace({ pathname: "/projects/7", state: { from: "https://evil.example" } });
+        expect(await screen.findByRole("link", { name: /Back to Explore/ })).toHaveAttribute("href", "/explore");
     });
 
     it("renders a conventional project without a model", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import "./ProjectWorkspace.css";
 import AssetImage from "../components/ModelViewer/AssetImage";
@@ -14,6 +14,7 @@ import { getProject } from "../lib/api";
 // and reports is_owner for management actions.
 function ProjectWorkspace({ darkMode }) {
     const { id } = useParams();
+    const location = useLocation();
     const [project, setProject] = useState(null);
     const [selectedModelUrl, setSelectedModelUrl] = useState(null);
     const [selectedRevision, setSelectedRevision] = useState(null);
@@ -71,9 +72,23 @@ function ProjectWorkspace({ darkMode }) {
             ? { to: `/p/${project.share_token}`, label: `View ${project.owner_name}'s portfolio` }
             : null;
 
+    // Contextual back control: only validated internal paths set by our own
+    // navigation may override the safe Explore fallback.
+    const from = location.state?.from;
+    const isInternalReturn = typeof from === "string" && from.startsWith("/") && !from.startsWith("//");
+    const backTarget = isInternalReturn ? from : "/explore";
+    const backLabel = !isInternalReturn || from.startsWith("/explore")
+        ? "Back to Explore"
+        : from.startsWith("/portfolio")
+            ? "Back to My Portfolio"
+            : from.startsWith("/p/")
+                ? "Back to Portfolio"
+                : "Back";
+
     return (
         <main>
             <div className="banner">
+                <Link className="workspace-back" to={backTarget}>← {backLabel}</Link>
                 <div className="workspace-banner">
                     <p className="workspace-breadcrumb">
                         <Link to="/explore">Explore</Link>

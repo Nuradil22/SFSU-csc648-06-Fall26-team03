@@ -1,11 +1,24 @@
 import { useState } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import { Link, useInRouterContext, useLocation } from "react-router-dom";
 import './project.css';
 import ProjectDescription from "./projectDescription";
 import ModelViewer from "../ModelViewer/ModelViewer";
 import ModelRevisions from "./ModelRevisions";
 import ProjectEngagement from "./ProjectEngagement";
 import AssetImage from '../ModelViewer/AssetImage';
+
+// Card-wide navigation link. Captures the current internal path as validated
+// return context for the workspace back control.
+function CardLink({ workspaceHref, name, children }) {
+    const location = useLocation();
+    const fromPath = `${location.pathname}${location.search}`;
+    return (
+        <Link className="project-card-link" to={workspaceHref}
+            state={{ from: fromPath }} aria-label={`Open project: ${name}`}>
+            {children}
+        </Link>
+    );
+}
 
 function Project({name, date, type, description, images = [], links = [], model, owner, darkMode, children, projectId, canEdit = false, technologies = []}) {
 
@@ -15,40 +28,64 @@ function Project({name, date, type, description, images = [], links = [], model,
     const [selectedModelUrl, setSelectedModelUrl] = useState(null);
     const inRouter = useInRouterContext();
     const workspaceHref = projectId ? `/projects/${projectId}` : null;
+    // First text block, shown clamped under the card metadata.
+    const snippet = (description || []).find((block) => block?.content)?.content || "";
+    const meta = [type, owner && `by ${owner}`, date].filter(Boolean).join(" · ");
+
+    const cover = (
+        <div className="project-cover">
+            {images[0] ? (
+                <AssetImage src={images[0].src} alt={`${name} preview`}
+                    className="project-card-thumb" />
+            ) : (
+                <div className="project-cover-fallback" aria-hidden="true">
+                    <span className="project-cover-initial">{(type || name || "?")[0].toUpperCase()}</span>
+                </div>
+            )}
+            {model && <span className="project-3d-badge" title="Includes an interactive 3D model">3D</span>}
+        </div>
+    );
+
+    const body = (
+        <div className="project-card-body">
+            <h2 className="project-title">{name}</h2>
+            {meta && <p className="project-meta">{meta}</p>}
+            {snippet && <p className="project-snippet">{snippet}</p>}
+            {technologies.length > 0 && (
+                <div className="project-tags">
+                    {technologies.map((tech) => <span key={tech} className="tag">{tech}</span>)}
+                </div>
+            )}
+        </div>
+    );
 
     return (
 
         <article className={`box project-box project-card ${expanded ? "expanded" : ""}`}>
-            <div className="project-cover">
-                {images[0] ? (
-                    <AssetImage src={images[0].src} alt={`${name} preview`}
-                        className="project-card-thumb" />
+            {workspaceHref ? (
+                inRouter ? (
+                    <CardLink workspaceHref={workspaceHref} name={name}>
+                        {cover}
+                        {body}
+                    </CardLink>
                 ) : (
-                    <div className="project-cover-fallback" aria-hidden="true">
-                        <span className="project-cover-initial">{(type || name || "?")[0].toUpperCase()}</span>
-                    </div>
-                )}
-                {model && <span className="project-3d-badge" title="Includes an interactive 3D model">3D</span>}
-            </div>
-            <div className="project-card-head">
-                <button className="project-header" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-                    <div className="project-metadata">
-                        <h3>{date}</h3>
-                        <h2>{name}</h2>
-                        <h3>{type}</h3>
-                        {owner && <p className="project-owner">by {owner}</p>}
-                        {technologies.length > 0 && (
-                            <div className="project-tags">
-                                {technologies.map((tech) => <span key={tech} className="tag">{tech}</span>)}
-                            </div>
-                        )}
-                    </div>
-                    <span>{expanded ? "-" : "+"}</span>
-                </button>
-                {workspaceHref && (inRouter
-                    ? <Link className="project-open-link" to={workspaceHref}>Open project</Link>
-                    : <a className="project-open-link" href={workspaceHref}>Open project</a>)}
-            </div>
+                    <a className="project-card-link" href={workspaceHref} aria-label={`Open project: ${name}`}>
+                        {cover}
+                        {body}
+                    </a>
+                )
+            ) : (
+                <>
+                    {cover}
+                    {body}
+                </>
+            )}
+
+            <button type="button" className="project-details-toggle"
+                onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+                {expanded ? "Hide details" : "Details"}
+            </button>
+
 
             {expanded && (
                 <div className="project-details">

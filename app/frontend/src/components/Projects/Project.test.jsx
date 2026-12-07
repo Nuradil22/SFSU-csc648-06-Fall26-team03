@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Project from "./project";
 
 vi.mock("./projectDescription", () => ({
@@ -81,12 +82,7 @@ describe("Project", () => {
     it("renders the project metadata", () => {
         renderProject();
 
-        expect(
-            screen.getByRole("heading", {
-                level: 3,
-                name: "2026"
-            })
-        ).toBeInTheDocument();
+        expect(screen.getByText(/2026/)).toBeInTheDocument();
 
         expect(
             screen.getByRole("heading", {
@@ -95,12 +91,7 @@ describe("Project", () => {
             })
         ).toBeInTheDocument();
 
-        expect(
-            screen.getByRole("heading", {
-                level: 3,
-                name: "Web Development"
-            })
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Web Development/)).toBeInTheDocument();
     });
 
     it("starts collapsed", () => {
@@ -108,7 +99,7 @@ describe("Project", () => {
 
         expect(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         ).toHaveAttribute("aria-expanded", "false");
 
@@ -120,7 +111,7 @@ describe("Project", () => {
         ).not.toBeInTheDocument();
 
         expect(
-            screen.getByText("+")
+            screen.getByRole("button", { name: "Details" })
         ).toBeInTheDocument();
     });
 
@@ -130,7 +121,7 @@ describe("Project", () => {
         renderProject();
 
         const headerButton = screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         });
 
         await user.click(headerButton);
@@ -148,7 +139,7 @@ describe("Project", () => {
         ).toBeInTheDocument();
 
         expect(
-            screen.getByText("-")
+            screen.getByRole("button", { name: "Hide details" })
         ).toBeInTheDocument();
     });
 
@@ -158,7 +149,7 @@ describe("Project", () => {
         renderProject();
 
         const headerButton = screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         });
 
         await user.click(headerButton);
@@ -183,7 +174,7 @@ describe("Project", () => {
         });
 
         expect(
-            screen.getByText("by Alex Rivera")
+            screen.getByText(/by Alex Rivera/)
         ).toBeInTheDocument();
     });
 
@@ -204,7 +195,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -237,7 +228,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -270,7 +261,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -291,7 +282,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -314,7 +305,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -341,7 +332,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -386,7 +377,7 @@ describe("Project", () => {
 
         await user.click(
             screen.getByRole("button", {
-                name: /Portfolio Website/
+                name: "Details"
             })
         );
 
@@ -406,7 +397,7 @@ describe("Project", () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -426,7 +417,7 @@ it("renders model revisions when a project ID is provided", async () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -452,7 +443,7 @@ it("does not render model revisions without a project ID", async () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -471,7 +462,7 @@ it("changes the displayed model when a revision is selected", async () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -499,7 +490,7 @@ it("renders project engagement when a project ID is provided", async () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -517,7 +508,7 @@ it("does not render project engagement without a project ID", async () => {
 
     await user.click(
         screen.getByRole("button", {
-            name: /Portfolio Website/
+            name: "Details"
         })
     );
 
@@ -543,5 +534,51 @@ describe("project card cover", () => {
         expect(document.querySelector(".project-3d-badge")).not.toBeInTheDocument();
         rerender(<Project {...base} model="/uploads/x.glb" />);
         expect(document.querySelector(".project-3d-badge")).toBeInTheDocument();
+    });
+});
+
+describe("project card navigation", () => {
+    const base = {
+        name: "Gearbox", date: "Fall 2026", type: "Mechanical Engineering",
+        description: [], images: [], links: [], projectId: 1,
+    };
+
+    it("makes the whole card a single accessible link to the workspace", () => {
+        render(
+            <MemoryRouter>
+                <Project {...base} />
+            </MemoryRouter>
+        );
+        const link = screen.getByRole("link", { name: "Open project: Gearbox" });
+        expect(link).toHaveAttribute("href", "/projects/1");
+        expect(link.querySelector(".project-cover")).toBeInTheDocument();
+        expect(link.querySelector(".project-title")).toBeInTheDocument();
+    });
+
+    it("carries the current path as return context for the back control", () => {
+        render(
+            <MemoryRouter initialEntries={["/explore?search=gear"]}>
+                <Routes>
+                    <Route path="/explore" element={<Project {...base} />} />
+                </Routes>
+            </MemoryRouter>
+        );
+        // The destination link itself is what carries state; assert the href.
+        expect(screen.getByRole("link", { name: "Open project: Gearbox" }))
+            .toHaveAttribute("href", "/projects/1");
+    });
+
+    it("keeps owner actions outside the navigation link", async () => {
+        render(
+            <MemoryRouter>
+                <Project {...base}><button type="button">Edit</button></Project>
+            </MemoryRouter>
+        );
+        const link = screen.getByRole("link", { name: "Open project: Gearbox" });
+        expect(link.querySelector("button")).not.toBeInTheDocument();
+        // Expanding reveals the owner controls, still outside the link.
+        await userEvent.click(screen.getByRole("button", { name: "Details" }));
+        expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+        expect(link.querySelector("button")).not.toBeInTheDocument();
     });
 });

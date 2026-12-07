@@ -94,3 +94,18 @@
         order: -1;
     }
 }
+
+.workspace-back {
+    display: inline-block;
+    margin: var(--space-3) 0 0 var(--page-pad);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    opacity: 0.9;
+}
+
+.workspace-back:hover {
+    opacity: 1;
+    text-decoration: underline;
+}

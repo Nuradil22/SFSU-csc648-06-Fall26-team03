@@ -56,3 +56,10 @@
     color: var(--color-text-secondary);
     max-width: 60ch;
 }
+
+.explore-banner-inner {
+    max-width: var(--page-max);
+    width: 88%;
+    margin: 0 auto;
+    padding: 0 var(--page-pad);
+}
