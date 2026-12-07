@@ -167,7 +167,7 @@ function CreateProject({ darkMode }) {
     return (
         <main>
             <div className="banner">
-                <h1 className="banner-title">{isEditing ? "Edit Your Project" : "Your New Project !!"}</h1>
+                <h1 className="banner-title">{isEditing ? "Edit Your Project" : "Create a New Project"}</h1>
             </div>
 
             <form className="box project-form" onSubmit={handleSubmit}>

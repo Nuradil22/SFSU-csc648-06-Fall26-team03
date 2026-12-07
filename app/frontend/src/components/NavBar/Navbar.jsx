@@ -46,6 +46,11 @@ function Navbar({ darkMode, setDarkMode }) {
             </button>
 
             <div id="nav-menu" className={menuOpen ? 'nav-menu open' : 'nav-menu'}>
+                {!isLoggedIn && (
+                    <NavLink to="/" end className={navClass} onClick={() => setMenuOpen(false)}>
+                        Home
+                    </NavLink>
+                )}
                 {NAV_LINKS.map(({ to, label, auth }) => (
                     (!auth || isLoggedIn) && (
                         <NavLink key={to} to={to} className={navClass} onClick={() => setMenuOpen(false)}>
@@ -53,11 +58,6 @@ function Navbar({ darkMode, setDarkMode }) {
                         </NavLink>
                     )
                 ))}
-                {!isLoggedIn && (
-                    <NavLink to="/" end className={navClass} onClick={() => setMenuOpen(false)}>
-                        Home
-                    </NavLink>
-                )}
 
                 <div className="nav-actions">
                     <button

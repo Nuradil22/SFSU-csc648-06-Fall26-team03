@@ -1,6 +1,6 @@
 # M5 Integration, Progress, and Deployment Gates
 
-Updated December 3, 2026. **Phase 1 is implemented and verified locally, pending review. No push, remote merge, deployment, production environment/data/storage change, or Phase 2 is authorized. Production security and actual remote CI remain unverified.** This existing checklist is the source of integration decisions, issue status, verification evidence and release gates.
+Updated December 6, 2026. **Phase 1 and Phase 2 are implemented and verified locally, pending review. No push, remote merge, deployment or production environment/data/storage change is authorized. Production security and actual remote CI remain unverified.** This existing checklist is the source of integration decisions, issue status, verification evidence and release gates.
 
 ## Authoritative development candidate
 
@@ -92,6 +92,26 @@ These are synthetic engineering meshes, not large real scan/device qualification
 | `app/frontend/src/components/Projects/project.jsx`, `app/frontend/src/components/Projects/ProjectGallery.jsx`, `app/frontend/src/pages/Dashboard.jsx` | Apply the shared image loader to every managed-image display |
 | `README.md`, `app/backend/README.md`, `AGENTS.md`, `milestones/m4/PRIVATE_MODEL_MIGRATION_PLAN.md`, `milestones/m5/DEPLOYMENT_CHECKLIST.md` | Actual behavior, accounting, compatibility, issue/progress evidence and unexecuted production gates |
 
+## Phase 2 visual design system — local decisions and results
+
+Starting commit: `bd7948a82dc35de11f258643e5e403db4d960259`, same branch/worktree. Phase 2 (shared styling, navigation, landing/auth, application-wide visual consistency) was separately approved; push, deployment and production changes remain unauthorized. No backend or dependency changes were made.
+
+1. **Centralized tokens, existing architecture.** `index.css` defines color/space/radius/shadow/typography/focus/status/width/dark-theme custom properties; `App.css` maps legacy shared classes (`.banner`, `.box`, `.toggle`, `.team`) onto tokens. No CSS framework, component library or competing design system was added.
+2. **Top navigation retained and hardened.** Compact top bar with brand lockup, active-route indicators, theme toggle and account actions; an accessible `aria-expanded`/`aria-controls` mobile menu replaces fixed-position anchors. A sidebar was rejected — four primary destinations fit a top bar and existing NavLink tests depend on the established labels/routes.
+3. **Theme persisted in `localStorage`** (`theme` key; `app light|dark` class contract unchanged); a themed NotFound route catches unmatched paths.
+4. **Shared states.** Loading (`role="status"`), error (`role="alert"`), empty and success states reuse tokenized alert classes; destructive actions use `.btn-danger`.
+5. **Landing leads with student value** (showcase projects, revision iteration, career roadmaps); team attribution stays secondary. Auth pages gained visible labels, autocomplete attributes, password requirements hint and mode toggle copy while preserving every test-visible contract.
+6. **Verification.** Real Playwright screenshots at 390/768/1280/1440px, both themes, before/after; zero horizontal overflow; keyboard `:focus-visible` ring verified; interactive browser checks confirmed secure image/model loading, revision switching, STL export bytes, theme persistence across navigation and menu close-on-route-change.
+
+| Phase 2 area | Files |
+|---|---|
+| Tokens/base styles | `src/index.css`, `src/App.css` |
+| Shell/navigation/footer/404/theme | `src/App.jsx`, `src/components/NavBar/Navbar.*`, `src/components/Footer/*` |
+| Landing/auth | `src/pages/About.*`, `src/pages/Login.*`, `src/components/Forms/*`, `src/components/Team/*` |
+| Application pages | `src/pages/{Dashboard,Portfolio,SharedPortfolio,Explore,Certificates,AccountSetup,CreateProject,Roadmap}.*` and related component CSS |
+| Viewer/projects/chat/roadmap components | `src/components/{ModelViewer,Projects,Chat,Roadmap}/*` |
+| Tests | `src/App.test.jsx` (new; theme, menu, 404) |
+
 ## Reproducible verification
 
 See root README and AGENTS.md for commands and environment safety. Use Python 3.13 in a fresh `.venv`; select the package-pinned Node before a clean `npm ci --engine-strict`.
@@ -171,9 +191,9 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | DEP-001 production behind development | P0 | Open; no deployment authorized; prove release SHA and frontend/backend compatibility later |
 | DEP-002 unsafe release/storage advice | P1 | Documentation corrected in Phase 0; operational storage and rollback validation still required in Phase 1/release |
 | DEP-003 canonical provider projects/settings | P1 | Open: confirm dashboards, deployment branches, existing URL, environment and permissions without exposing values |
-| UX-001 auth mode; UX-004 not-found | P1 | Deferred to shared navigation phase; no cosmetic/product change in Phase 0 |
+| UX-001 auth mode; UX-004 not-found | P1 | **Locally resolved in Phase 2**: distinct login/signup modes with labels/hints; themed catch-all not-found route tested |
 | UX-002 profile/context fields; PORT-001 education preservation | P1 | Open for profile phase; preserve major/coursework/dates and remove false persistence affordances |
-| UX-003 actionable dashboard; UI-001 design consistency | P1 | Deferred; reuse readiness and shared styling, no rewrite |
+| UX-003 actionable dashboard; UI-001 design consistency | P1 | **Locally resolved in Phase 2**: centralized tokens/shell applied across all pages; deeper dashboard actionability remains a later product phase |
 | PROJ-001 workspace; PROJ-002 metadata/previews | P1 | Deferred; compose existing project features and preserve conventional projects |
 | PROJ-003 partial saves | P1 | Open: failure/retry must not duplicate or silently discard saved data |
 | REV-001 history deletion; REV-002 viewed revision | P1 | Open: explicit destructive scope and accurate selection after upload/reopen/refresh |
