@@ -295,6 +295,9 @@ class ProjectModelRevision(Base):
     """
 
     __tablename__ = "project_model_revisions"
+    # Auto labels (vN) are computed per project; the constraint makes a
+    # concurrent collision a retryable error instead of a silent duplicate.
+    __table_args__ = (UniqueConstraint("project_id", "version_label", name="uq_revision_label"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     project_id: Mapped[int] = mapped_column(

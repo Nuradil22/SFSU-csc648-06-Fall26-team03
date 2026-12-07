@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from sqlalchemy import String, cast, func, or_
+from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, storage
@@ -260,48 +261,65 @@ def attach_model(
     path = storage.new_object_path(f"projects/{project.id}/models", ext)
     url = storage.store_file(path, data, storage.MODEL_CONTENT_TYPES[ext])
 
-    next_version = len(project.model_revisions) + 1
+    for attempt in range(2):
+        try:
+            # Lock the project row so concurrent uploads can't compute the
+            # same auto version number. SQLite has no row locks, but
+            # PostgreSQL serializes writers here; the uq_revision_label
+            # constraint turns any remaining race into a retry below.
+            db.execute(
+                select(models.Project).where(models.Project.id == project.id).with_for_update()
+            ).scalar_one()
+            db.expire(project, ["model_revisions"])
+            next_version = len(project.model_revisions) + 1
 
-    if project.model_3d:
-        # Back-fill the previous current model as a revision if no revision
-        # row references its stored file yet.
-        already = any(
-            (storage.reference_path(r) or r.url) == (storage.reference_path(project.model_3d) or project.model_3d.url)
-            for r in project.model_revisions
-        )
-        if not already:
+            if project.model_3d:
+                # Back-fill the previous current model as a revision if no
+                # revision row references its stored file yet.
+                already = any(
+                    (storage.reference_path(r) or r.url) == (storage.reference_path(project.model_3d) or project.model_3d.url)
+                    for r in project.model_revisions
+                )
+                if not already:
+                    db.add(models.ProjectModelRevision(
+                        project_id=project.id,
+                        version_label=f"v{next_version}",
+                        change_note=None,
+                        url=project.model_3d.url,
+                        file_format=project.model_3d.file_format,
+                        original_filename=project.model_3d.original_filename,
+                        file_size_bytes=project.model_3d.file_size_bytes,
+                        storage_path=project.model_3d.storage_path,
+                    ))
+                    next_version += 1
+
+                db.delete(project.model_3d)
+                db.flush()
+
+            project.model_3d = models.ProjectModel(
+                url=url, file_format=ext, storage_path=path,
+                original_filename=(file.filename or "")[:255] or None, file_size_bytes=len(data),
+            )
             db.add(models.ProjectModelRevision(
                 project_id=project.id,
-                version_label=f"v{next_version}",
-                change_note=None,
-                url=project.model_3d.url,
-                file_format=project.model_3d.file_format,
-                original_filename=project.model_3d.original_filename,
-                file_size_bytes=project.model_3d.file_size_bytes,
-                storage_path=project.model_3d.storage_path,
+                version_label=(version_label or "").strip()[:40] or f"v{next_version}",
+                change_note=(change_note or "").strip()[:2000] or None,
+                url=url,
+                file_format=ext,
+                original_filename=(file.filename or "")[:255] or None,
+                file_size_bytes=len(data),
+                storage_path=path,
             ))
-            next_version += 1
-
-        db.delete(project.model_3d)
-        db.flush()
-
-    project.model_3d = models.ProjectModel(
-        url=url, file_format=ext, storage_path=path,
-        original_filename=(file.filename or "")[:255] or None, file_size_bytes=len(data),
-    )
-    db.add(models.ProjectModelRevision(
-        project_id=project.id,
-        version_label=(version_label or "").strip()[:40] or f"v{next_version}",
-        change_note=(change_note or "").strip()[:2000] or None,
-        url=url,
-        file_format=ext,
-        original_filename=(file.filename or "")[:255] or None,
-        file_size_bytes=len(data),
-        storage_path=path,
-    ))
-    db.commit()
-    db.refresh(project)
-    return project.model_3d
+            db.commit()
+            db.refresh(project)
+            return project.model_3d
+        except (IntegrityError, OperationalError):
+            # uq_revision_label collision or transient "database is locked";
+            # retry once with a fresh label count, then surface a retryable 409.
+            db.rollback()
+            if attempt == 1:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Another upload was in progress; try again.")
+            db.refresh(project)
 
 
 @router.get("/{project_id}/model/revisions", response_model=list[schemas.ModelRevisionOut])

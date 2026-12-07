@@ -149,6 +149,16 @@ Starting commit: `c646ff722760115eac18aeff276faebc12b929ba`. The existing AI sta
 5. **Real-provider verification (AI-003, bounded).** `gpt-5-mini` (default `OPENAI_MODEL`) is unavailable to this account — the org is unverified; the error surfaces cleanly as `AIServiceError`, already tested behavior. Using the configured fallback `gpt-4o-mini` with the existing env key: 2 bounded calls, both succeeded — populated engineering profile (11.8s) produced project/major/experience-specific guidance; minimal undecided profile (7.2s) gave major-appropriate suggestions without inventing qualifications. No paid web-search calls were made (`openai_web_search` stays off). Remaining real-provider gap: `gpt-5-mini` and comparison pairs still need org verification or a different configured model — recorded, not hidden.
 6. **Verification.** New backend test asserts payload keeps `major` and month-precision `graduation_date`. Browser: experience + coursework saved through the real form, roadmap page renders without the dead control, mock-provider chat responds, 390px no-overflow. 416 backend + 185 frontend tests pass.
 
+## Phase 6 release qualification — local results
+
+Starting commit: `1604844c8e015e0c01961ea51a8b37ad023c271b`.
+
+1. **REV-003 fixed.** Concurrent `PUT /projects/:id/model` uploads could compute duplicate auto `vN` labels — verified live (test produced `v2`,`v3` collisions). Fix: `SELECT ... FOR UPDATE` on the project row (serializes on PostgreSQL; no-op on SQLite) + `uq_revision_label` unique constraint on `(project_id, version_label)` + one retry on `IntegrityError`/`OperationalError`, then a retryable 409. Existing labels untouched; `create_all` applies the constraint to new DBs — production DBs need `ALTER TABLE project_model_revisions ADD CONSTRAINT uq_revision_label UNIQUE (project_id, version_label)` (documented in the runbook; safe because no duplicates exist — verify first with a group-by query). New test `test_concurrent_model_uploads_get_distinct_versions` passes 6/6 runs.
+2. **SEC-003 audit.** bcrypt hashing, expiring JWTs (24h), production refuses dev `SECRET_KEY`, 404-not-403 ownership probing, honest logout (stateless tokens — client deletion only, no server-side revocation — documented). Gaps recorded, not blocking for the demo: no login rate limiting (recommend provider/CDN-level limits or a narrow per-IP limiter before real onboarding), no token revocation list.
+3. **Real-provider qualification (bounded).** OpenAI-only comparison pair `gpt-4o-mini` vs `gpt-4o` via `MODEL_COMPARE_PAIR`: both returned valid structured recommendations in 9.4s — comparison is qualifiable without Anthropic. `gpt-5-mini` remains blocked (org unverified).
+4. **Blocked gates (no local environment).** PostgreSQL qualification — no disposable Postgres instance available on this machine (no docker/postgres binaries verified); the FOR UPDATE + constraint path is written for Postgres but unexercised. Production storage (Supabase) privacy inspection requires dashboard access. Remote CI/dashboard configuration requires user retrieval.
+5. **Remaining real-provider items** not exercised this session: paid web-search evidence retrieval (`openai_web_search` off), structured roadmap generation against the real provider, quota-exhaustion against real provider. Mock-path coverage for all of these exists in the suite.
+
 ## Reproducible verification
 
 See root README and AGENTS.md for commands and environment safety. Use Python 3.13 in a fresh `.venv`; select the package-pinned Node before a clean `npm ci --engine-strict`.
@@ -240,11 +250,12 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | QA-003 real-browser regression | P1 | Targeted smoke only in Phase 0; full multi-account/device/WebGL E2E qualification remains open |
 | ARCH-001 large AI router | P2 | Deferred; selective extraction only with protected contracts, no broad restructuring |
 | PERF-001 bundle/images | P2 | Open, measured build-size warning; runtime optimization deferred |
-| REV-003 upload concurrency | P2 | Open risk; verify version/current-pointer behavior before changing worker topology |
+| REV-003 upload concurrency | P2 | **Locally resolved in Phase 6**: project-row FOR UPDATE + `uq_revision_label` constraint + retry/409; duplicate-label race reproduced then eliminated. Requires the documented `ALTER TABLE` on existing Postgres DBs |
+| SEC-003 session/account abuse hardening | P2 | Audited in Phase 6: hashing/JWT/secret-guard/404-probing verified; login rate limiting and server-side revocation documented as the residual pre-onboarding items |
 | AI-004 comparison persistence/presentation | P2 | Proposed/deferred, not a reason for another recommendation pipeline |
 | COL-001 revision-scoped comments | P2 | Proposed/deferred; current comments remain project-wide |
 | 3D-003 side-by-side/synchronized camera | P2 | Proposed/deferred; reuse viewer core if approved |
-| SEC-003 session/account abuse hardening | P2 | Open; deliberate review, no Phase 0 auth rewrite |
+
 | 3D-004 geometric change detection | P3 | Deferred; not implemented and must not be claimed |
 
 ## Current production evidence and limitations

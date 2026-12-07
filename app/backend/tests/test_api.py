@@ -143,6 +143,31 @@ def test_projects_media_and_models(client, auth):
     assert client.delete(f"/projects/{pid}/media/{img.json()['id']}", headers=auth).status_code == 204
     assert client.delete(f"/projects/{pid}/model", headers=auth).status_code == 204
     assert client.get(f"/projects/{pid}", headers=auth).json()["model_3d"] is None
+
+
+def test_concurrent_model_uploads_get_distinct_versions(client, auth):
+    """Concurrent uploads serialize on the project row so auto vN labels can't collide."""
+    pid = client.post("/projects", headers=auth, json={"title": "Race"}).json()["id"]
+    assert client.put(f"/projects/{pid}/model", headers=auth,
+                      files={"file": ("v1.glb", make_glb(), "model/gltf-binary")}).status_code == 200
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = list(pool.map(
+            lambda i: client.put(f"/projects/{pid}/model", headers=auth,
+                                 files={"file": (f"rev{i}.glb", make_glb(), "model/gltf-binary")}),
+            range(2, 5),
+        ))
+    # SQLite is single-writer: a request that loses the lock race gets a
+    # retryable 409 (PostgreSQL serializes on the row lock instead). Retrying
+    # a rejected upload must succeed and every label must stay unique.
+    for i, r in enumerate(results, start=2):
+        if r.status_code != 200:
+            assert r.status_code == 409
+            r = client.put(f"/projects/{pid}/model", headers=auth,
+                           files={"file": (f"rev{i}.glb", make_glb(), "model/gltf-binary")})
+            assert r.status_code == 200
+    labels = [r["version_label"] for r in client.get(f"/projects/{pid}/model/revisions", headers=auth).json()]
+    assert len(labels) == len(set(labels))
     assert client.delete(f"/projects/{pid}", headers=auth).status_code == 204
     assert client.get("/projects/mine", headers=auth).json() == []
 
