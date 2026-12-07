@@ -10,6 +10,7 @@ const NAV_LINKS = [
     { to: '/roadmap', label: 'Career Roadmap' },
     { to: '/explore', label: 'Explore Projects' },
     { to: '/portfolio', label: 'Your Portfolio' },
+    { to: '/account/setup', label: 'Account', auth: true },
 ];
 
 function Navbar({ darkMode, setDarkMode }) {

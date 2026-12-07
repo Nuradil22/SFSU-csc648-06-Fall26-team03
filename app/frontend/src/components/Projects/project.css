@@ -14,22 +14,65 @@
     border-color: var(--color-border-strong);
 }
 
+.project-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: var(--color-surface-2);
+    border-bottom: 1px solid var(--color-border);
+    overflow: hidden;
+}
+
+.project-card-thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--color-surface-2);
+}
+
+.project-cover-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background:
+        linear-gradient(135deg, var(--color-surface-2), var(--color-surface-3, var(--color-surface-2)));
+}
+
+.project-cover-initial {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    opacity: 0.85;
+}
+
+.project-3d-badge {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill, 999px);
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.02em;
+}
+
 .project-card-head {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     padding-right: var(--space-4);
-}
-
-.project-card-thumb {
-    flex: 0 0 72px;
-    width: 72px;
-    height: 72px;
-    object-fit: cover;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-2);
-    margin-left: var(--space-4);
 }
 
 .project-open-link {
@@ -169,13 +212,6 @@
     .project-card-head {
         flex-wrap: wrap;
         padding: var(--space-2) var(--space-3) var(--space-2) 0;
-    }
-
-    .project-card-thumb {
-        flex-basis: 56px;
-        width: 56px;
-        height: 56px;
-        margin-left: var(--space-3);
     }
 
     .project-open-link {

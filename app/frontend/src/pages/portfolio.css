@@ -62,3 +62,117 @@
     align-items: center;
     gap: var(--space-4);
 }
+
+/* Responsive project grid (portfolio + explore share .project-grid) */
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+    width: 100%;
+    align-items: start;
+}
+
+.project-grid .project-card {
+    margin: 0;
+    height: 100%;
+}
+
+.projects-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.projects-section-head h2 {
+    margin: 0;
+}
+
+/* Professional profile header */
+.profile-header {
+    max-width: var(--page-max);
+    margin: var(--space-5) auto 0;
+    padding: var(--space-5) var(--page-pad) var(--space-4);
+    width: 88%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    border-top: 4px solid var(--color-primary);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+
+.profile-avatar {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+}
+
+.profile-summary {
+    flex: 1;
+    min-width: 200px;
+}
+
+.profile-summary h1 {
+    margin: 0;
+    font-size: var(--font-size-xl);
+}
+
+.profile-headline {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
+}
+
+.profile-education,
+.profile-location,
+.profile-interests {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.profile-edit-link {
+    flex-shrink: 0;
+}
+
+.profile-bio {
+    margin: var(--space-3) 0 0;
+    color: var(--color-text);
+    max-width: 70ch;
+}
+
+.profile-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+}
+
+@media (max-width: 600px) {
+    .profile-avatar {
+        width: 56px;
+        height: 56px;
+    }
+    .profile-edit-link {
+        width: 100%;
+        text-align: center;
+    }
+}

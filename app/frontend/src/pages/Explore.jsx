@@ -68,6 +68,7 @@ function Explore({ darkMode }) {
         <main>
             <div className="banner">
                 <h1 className="banner-title">Explore Projects</h1>
+                <p className="explore-subtitle">Discover engineering work from students at SFSU — open a project to inspect interactive 3D models, revisions and feedback.</p>
             </div>
 
             <form className="box explore-search" onSubmit={handleSubmit} role="search">
@@ -92,7 +93,7 @@ function Explore({ darkMode }) {
                     <p className="empty-state">No projects found{search || category ? " for that search" : ""}.</p>
                 )}
 
-                <div className="project-box">
+                <div className="project-grid">
                     {projects.map((project) => (
                         <Project key={project.id} {...toProjectProps(project)} owner={project.owner_name} darkMode={darkMode}>
                             {project.share_token && (

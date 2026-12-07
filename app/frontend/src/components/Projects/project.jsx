@@ -19,11 +19,18 @@ function Project({name, date, type, description, images = [], links = [], model,
     return (
 
         <article className={`box project-box project-card ${expanded ? "expanded" : ""}`}>
-            <div className="project-card-head">
-                {images[0] && (
+            <div className="project-cover">
+                {images[0] ? (
                     <AssetImage src={images[0].src} alt={`${name} preview`}
                         className="project-card-thumb" />
+                ) : (
+                    <div className="project-cover-fallback" aria-hidden="true">
+                        <span className="project-cover-initial">{(type || name || "?")[0].toUpperCase()}</span>
+                    </div>
                 )}
+                {model && <span className="project-3d-badge" title="Includes an interactive 3D model">3D</span>}
+            </div>
+            <div className="project-card-head">
                 <button className="project-header" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
                     <div className="project-metadata">
                         <h3>{date}</h3>

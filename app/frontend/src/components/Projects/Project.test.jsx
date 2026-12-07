@@ -526,3 +526,22 @@ it("does not render project engagement without a project ID", async () => {
     ).not.toBeInTheDocument();
 });
 });
+describe("project card cover", () => {
+    const base = {
+        name: "Gearbox", date: "Fall 2026", type: "Mechanical Engineering",
+        description: [], images: [], links: [], projectId: 1,
+    };
+
+    it("renders a polished fallback when the project has no cover image", () => {
+        render(<Project {...base} />);
+        expect(document.querySelector(".project-cover-fallback")).toBeInTheDocument();
+        expect(document.querySelector(".project-cover-initial")).toHaveTextContent("M");
+    });
+
+    it("shows a 3D badge only when the project has a model", () => {
+        const { rerender } = render(<Project {...base} />);
+        expect(document.querySelector(".project-3d-badge")).not.toBeInTheDocument();
+        rerender(<Project {...base} model="/uploads/x.glb" />);
+        expect(document.querySelector(".project-3d-badge")).toBeInTheDocument();
+    });
+});

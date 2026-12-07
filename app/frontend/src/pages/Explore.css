@@ -50,3 +50,9 @@
 .portfolio-body > button[type="button"]:hover {
     background: var(--color-primary-hover);
 }
+
+.explore-subtitle {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    max-width: 60ch;
+}

@@ -91,15 +91,46 @@ function Portfolio ({ darkMode }){
         );
     }
 
+    const displayName = identity?.name || user?.name || "Your";
+    const initials = (identity?.name || user?.name || "?")
+        .split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+    const education = identity?.education?.[0];
+    const educationLine = education
+        ? [education.degree, education.major].filter(Boolean).join(", ")
+        : "";
+    const gradLabel = education?.graduation_date
+        ? `${education.is_expected ? "Expected" : "Graduated"} ${new Date(`${education.graduation_date}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short" })}`
+        : "";
+
     return (
         <main>
-            <div className ="banner">
-                <h1 className="banner-title">{user?.name ? `${user.name}'s Portfolio` : "Your Portfolio"}</h1>
-                {identity?.headline && <p>{identity.headline}</p>}
-                {identity?.career_interests?.length > 0 && (
-                    <p>Interested in: {identity.career_interests.join(", ")}</p>
+            <header className="profile-header">
+                <div className="profile-identity">
+                    <div className="profile-avatar" aria-hidden="true">{initials}</div>
+                    <div className="profile-summary">
+                        <h1>{displayName === "Your" ? "Your Portfolio" : displayName}</h1>
+                        {identity?.headline && <p className="profile-headline">{identity.headline}</p>}
+                        {(educationLine || education?.school_name) && (
+                            <p className="profile-education">
+                                {education?.school_name}{educationLine ? ` — ${educationLine}` : ""}{gradLabel ? ` · ${gradLabel}` : ""}
+                            </p>
+                        )}
+                        {identity?.location && <p className="profile-location">{identity.location}</p>}
+                    </div>
+                    <Link to="/account/setup" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
+                </div>
+                {identity?.bio && <p className="profile-bio">{identity.bio}</p>}
+                {identity?.skills?.length > 0 && (
+                    <ul className="profile-skills" aria-label="Skills">
+                        {identity.skills.slice(0, 12).map((skill) => (
+                            <li key={skill.id} className="tag">{skill.name}</li>
+                        ))}
+                    </ul>
                 )}
-            </div>
+                {identity?.career_interests?.length > 0 && (
+                    <p className="profile-interests">Interested in: {identity.career_interests.join(", ")}</p>
+                )}
+            </header>
 
             <div className="portfolio-body">
 
@@ -122,16 +153,22 @@ function Portfolio ({ darkMode }){
                 {!loading && !error && projects.length === 0 && <p className="empty-state">You haven't added any projects yet.</p>}
 
                 {/* List all a Users projects in a portfolio */}
-                <div className="project-box">
-                    {projects.map(project => (
-                    <Project key={project.id} {...toProjectProps(project)} darkMode={darkMode} canEdit>
-                        <button className="portfolio-button" type="button" onClick={() => navigate(`/projects/${project.id}/edit`)}>Edit</button>
-                        <button className="btn btn-danger btn-small" type="button" onClick={() => handleDelete(project)}>Delete</button>
-                        <p>Visibility follows your portfolio setting.</p>
-                        
-                    </Project>
-                ))}
-                </div>
+                <section className="projects-section" aria-label="Your projects">
+                    <div className="projects-section-head">
+                        <h2>Projects</h2>
+                        <button type="button" className="btn btn-primary btn-small" onClick={() => navigate("/projects/new")}>+ Add Project</button>
+                    </div>
+                    <div className="project-grid">
+                        {projects.map(project => (
+                        <Project key={project.id} {...toProjectProps(project)} darkMode={darkMode} canEdit>
+                            <button className="portfolio-button" type="button" onClick={() => navigate(`/projects/${project.id}/edit`)}>Edit</button>
+                            <button className="btn btn-danger btn-small" type="button" onClick={() => handleDelete(project)}>Delete</button>
+                            <p>Visibility follows your portfolio setting.</p>
+
+                        </Project>
+                    ))}
+                    </div>
+                </section>
 
                 {/* Give the user an option to create a new project, routes to the new project page */}
                 <button className="box create-project-card" onClick={() => navigate("/projects/new")}>
