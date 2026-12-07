@@ -328,18 +328,9 @@ function Roadmap() {
                                 <span className="saved-roadmaps-icon">📄</span>
                                 <p>No saved roadmaps yet.</p>
                                 <span>
-                                    Exported PDF roadmaps will appear here.
+                                    Approved roadmaps appear in your timeline above.
                                 </span>
                             </div>
-
-                            <button
-                                type="button"
-                                className="roadmap-export-button"
-                                disabled
-                                title="PDF export will be connected later"
-                            >
-                                <span>↓</span> Export roadmap as PDF
-                            </button>
                         </section>
                     </aside>
                 </div>

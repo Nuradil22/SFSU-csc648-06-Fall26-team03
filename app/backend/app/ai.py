@@ -56,7 +56,9 @@ def build_portfolio_payload(portfolio: models.Portfolio) -> dict:
                 "school": e.school_name,
                 "degree": e.degree,
                 "major": e.major,
-                "graduation_date": e.graduation_date.isoformat() if e.graduation_date else None,
+                # Month precision: the stored day is a first-of-month storage
+                # convention, not a confirmed graduation day.
+                "graduation_date": e.graduation_date.strftime("%Y-%m") if e.graduation_date else None,
                 "coursework": e.coursework,
             }
             for e in portfolio.education

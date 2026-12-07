@@ -138,6 +138,17 @@ Starting commit: `0a91a2859d12c2fdb730b04485586ae4f3d65ec1`. The student profile
 7. **Onboarding path.** Signup already routes to `/account/setup`, which opens in edit mode for brand-new accounts; every section is optional, verified with a new student who completed only education, skills and an "Undecided" interest.
 8. **Verification.** 4 new focused tests (`AccountSetup.test.jsx`): separate degree/major rendering, major+month update round-trip, headline/bio/interests save payload, institution validation. Browser: new-student onboarding through save and dashboard; Maya's headline/bio/interests persisted across refresh and re-login; essentials-complete state; mobile 390px no-overflow; dark theme; workspace regression.
 
+## Phase 5 personalized AI guidance — local decisions and results
+
+Starting commit: `c646ff722760115eac18aeff276faebc12b929ba`. The existing AI stack (mock/anthropic/openai providers, evidence validation, proposal gating, comparison, quota reservation) was already honest and complete; this phase closed the context-accuracy and editability gaps rather than rewriting anything.
+
+1. **Month-precision graduation in AI context.** `build_portfolio_payload` now emits `YYYY-MM`; the first-of-month storage convention can no longer be read by the provider as a confirmed graduation day. Verified live: gpt-4o-mini read "2028-05" as "graduate in May 2028".
+2. **Experience is now editable.** The backend schema, API helpers and AI payload all supported experience entries, but AccountSetup exposed no section — a student could never give the AI the experience context it consumes. Added an optional Experience section (org, role, type incl. research, month-range, ongoing flag, description) following the existing SECTIONS sync pattern. Coursework is likewise editable per degree row and feeds the payload.
+3. **PDF placeholder hidden.** The disabled "Export roadmap as PDF" control and its promise copy are removed from the Saved Roadmaps panel.
+4. **Existing honesty preserved, not weakened.** Evidence labels, validation badges, unverified-proposal gating, comparison disclaimers, disabled-while-loading, and per-request quota reservation were already correct and are unchanged; no streaming/cancellation was simulated.
+5. **Real-provider verification (AI-003, bounded).** `gpt-5-mini` (default `OPENAI_MODEL`) is unavailable to this account — the org is unverified; the error surfaces cleanly as `AIServiceError`, already tested behavior. Using the configured fallback `gpt-4o-mini` with the existing env key: 2 bounded calls, both succeeded — populated engineering profile (11.8s) produced project/major/experience-specific guidance; minimal undecided profile (7.2s) gave major-appropriate suggestions without inventing qualifications. No paid web-search calls were made (`openai_web_search` stays off). Remaining real-provider gap: `gpt-5-mini` and comparison pairs still need org verification or a different configured model — recorded, not hidden.
+6. **Verification.** New backend test asserts payload keeps `major` and month-precision `graduation_date`. Browser: experience + coursework saved through the real form, roadmap page renders without the dead control, mock-provider chat responds, 390px no-overflow. 416 backend + 185 frontend tests pass.
+
 ## Reproducible verification
 
 See root README and AGENTS.md for commands and environment safety. Use Python 3.13 in a fresh `.venv`; select the package-pinned Node before a clean `npm ci --engine-strict`.
@@ -224,8 +235,8 @@ Statuses below preserve the December 3 audit IDs. Implementation of deferred ite
 | PROJ-003 partial saves | P1 | **Locally resolved in Phase 3**: staged saves report exact failed steps and route to the edit page with server state reloaded |
 | REV-001 history deletion; REV-002 viewed revision | P1 | **Locally resolved in Phase 3**: remove-model confirms full history deletion; selected vs current indicators and accurate selection verified across upload/refresh |
 | 3D-001 controls/states; 3D-002 format validation | P1 | **Locally resolved in Phase 3**: pan/reset/expand controls, retry, consistent .glb/.gltf handling; device/multi-touch breadth not qualified |
-| AI-001 evidence labels; AI-002 approved-roadmap status | P1 | Open: field-specific evidence/limits and honest legacy roadmap status without lost progress |
-| AI-003 real provider verification | P1 | Pending, intentionally outside Phase 0; inspect actual artifacts after budget/configuration approval |
+| AI-001 evidence labels; AI-002 approved-roadmap status | P1 | **Locally verified in Phase 5**: field-specific validation badges, unverified-proposal gating and honest roadmap statuses already implemented and preserved; PDF placeholder hidden |
+| AI-003 real provider verification | P1 | **Partially resolved in Phase 5**: real `gpt-4o-mini` calls verified personalized context end-to-end; default `gpt-5-mini` blocked by unverified org — needs org verification or model change before release |
 | QA-003 real-browser regression | P1 | Targeted smoke only in Phase 0; full multi-account/device/WebGL E2E qualification remains open |
 | ARCH-001 large AI router | P2 | Deferred; selective extraction only with protected contracts, no broad restructuring |
 | PERF-001 bundle/images | P2 | Open, measured build-size warning; runtime optimization deferred |

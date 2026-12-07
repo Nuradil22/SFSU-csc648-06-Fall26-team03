@@ -271,6 +271,19 @@ def test_payload_excludes_private_fields(client, auth):
     assert "student@sfsu.edu" not in text and "Sam" not in text and "sam.dev" not in text and "SF" not in text
 
 
+def test_payload_keeps_graduation_month_precision(client, auth):
+    client.post("/portfolio/me/education", headers=auth, json={
+        "school_name": "SFSU", "degree": "B.S.", "major": "ME", "graduation_date": "2027-05-01",
+    })
+    from app import models
+    from app.database import SessionLocal
+    with SessionLocal() as db:
+        payload = ai.build_portfolio_payload(db.query(models.Portfolio).one())
+    # The AI must not read the first-of-month storage convention as an exact day.
+    assert payload["education"][0]["graduation_date"] == "2027-05"
+    assert payload["education"][0]["major"] == "ME"
+
+
 def test_guidance_schema_is_strict_json_schema_compatible():
     # Structured outputs need every object to list its properties as required.
     schema = GuidanceContent.model_json_schema()

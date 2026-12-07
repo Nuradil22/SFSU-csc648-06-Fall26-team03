@@ -10,6 +10,7 @@ import {
     getToken,
     jobPreferences as jobPreferencesApi,
     saveAuth,
+    experience as experienceApi,
     skills as skillsApi,
     updateMyPortfolio,
 } from "../lib/api";
@@ -40,12 +41,14 @@ const SECTIONS = {
             major: edu.major || "",
             institution: edu.school_name,
             month: edu.graduation_date ? edu.graduation_date.slice(0, 7) : "",
+            coursework: (edu.coursework || []).join(", "),
         }),
         toApi: (entry) => ({
             school_name: entry.institution.trim(),
             degree: entry.degree.trim() || null,
             major: entry.major.trim() || null,
             graduation_date: entry.month ? `${entry.month}-01` : null,
+            coursework: entry.coursework.split(",").map((item) => item.trim()).filter(Boolean),
         }),
         isBlank: (entry) => !entry.degree.trim() && !entry.major.trim() && !entry.institution.trim(),
         validate: (entry) =>
@@ -61,6 +64,33 @@ const SECTIONS = {
         validate: (entry) =>
             (!entry.name.trim() && "Each certificate needs a name.") ||
             (entry.year && !validYear(entry.year) && "Certificate year must be between 1950 and 2100."),
+    },
+    experiences: {
+        api: experienceApi,
+        portfolioKey: "experiences",
+        // Dates use year+month like education; is_current means no end date.
+        fromApi: (exp) => ({
+            type: exp.experience_type || "work",
+            organization: exp.organization,
+            position: exp.position,
+            startMonth: exp.start_date ? exp.start_date.slice(0, 7) : "",
+            endMonth: exp.end_date ? exp.end_date.slice(0, 7) : "",
+            current: exp.is_current,
+            description: exp.description || "",
+        }),
+        toApi: (entry) => ({
+            experience_type: entry.type || "work",
+            organization: entry.organization.trim(),
+            position: entry.position.trim(),
+            start_date: entry.startMonth ? `${entry.startMonth}-01` : null,
+            end_date: entry.current ? null : (entry.endMonth ? `${entry.endMonth}-01` : null),
+            is_current: entry.current,
+            description: entry.description.trim() || null,
+        }),
+        isBlank: (entry) => !entry.organization.trim() && !entry.position.trim(),
+        validate: (entry) =>
+            (!entry.organization.trim() && "Each experience needs an organization.") ||
+            (!entry.position.trim() && "Each experience needs a role or position."),
     },
     jobPreferences: {
         api: jobPreferencesApi,
@@ -118,13 +148,14 @@ function AccountSetup({ darkMode }) {
 
     const [degrees, setDegrees] = useState([]);
     const [certificates, setCertificates] = useState([]);
+    const [experiences, setExperiences] = useState([]);
     const [jobPreferences, setJobPreferences] = useState([]);
 
     const [newSkill, setNewSkill] = useState("");
 
     // Each list as last loaded from the server (rows have `saved: true`), used to
     // work out what to add, change, or delete on save.
-    const [saved, setSaved] = useState({ skills: [], degrees: [], certificates: [], jobPreferences: [] });
+    const [saved, setSaved] = useState({ skills: [], degrees: [], certificates: [], experiences: [], jobPreferences: [] });
     const [status, setStatus] = useState("");
     const [error, setError] = useState("");
     const [shareUrl, setShareUrl] = useState("");
@@ -145,6 +176,7 @@ function AccountSetup({ darkMode }) {
         setSkills(loaded.skills);
         setDegrees(loaded.degrees);
         setCertificates(loaded.certificates);
+        setExperiences(loaded.experiences);
         setJobPreferences(loaded.jobPreferences);
         setSaved(loaded);
 
@@ -167,7 +199,7 @@ function AccountSetup({ darkMode }) {
 
     async function saveProfile() {
         setError("");
-        const current = { skills, degrees, certificates, jobPreferences };
+        const current = { skills, degrees, certificates, experiences, jobPreferences };
 
         for (const [key, section] of Object.entries(SECTIONS)) {
             const problem = current[key].map((entry) => !section.isBlank(entry) && section.validate?.(entry)).find(Boolean);
@@ -426,6 +458,18 @@ function AccountSetup({ darkMode }) {
                                         )}
                                     </label>
 
+                                    <label>
+                                        Relevant coursework <span className="field-optional">(optional)</span>
+                                        {isEditing ? (
+                                            <>
+                                                <input type="text" value={degree.coursework} placeholder="e.g. CSC 648, Thermodynamics" onChange={(event) => updateEntry(setDegrees, degree.id, "coursework", event.target.value)} />
+                                                <p className="field-hint">Comma-separated; included in your AI guidance context.</p>
+                                            </>
+                                        ) : (
+                                            <p className="entry-value">{degree.coursework || "No coursework provided"}</p>
+                                        )}
+                                    </label>
+
                                     {isEditing && (
                                         <button type="button" onClick={() => removeEntry(setDegrees, degree.id)}>
                                             Remove degree
@@ -439,7 +483,7 @@ function AccountSetup({ darkMode }) {
                             )}
 
                             {isEditing && (
-                                <button type="button" onClick={() => addEntry(setDegrees, { degree: "", major: "", institution: "", month: "" })}>
+                                <button type="button" onClick={() => addEntry(setDegrees, { degree: "", major: "", institution: "", month: "", coursework: "" })}>
                                     + Add degree
                                 </button>
                             )}
@@ -540,7 +584,97 @@ function AccountSetup({ darkMode }) {
                         </section>
 
                         <section className="account-section">
-                            <h2>Job Preferences</h2>
+                            <h2>Experience <span className="field-optional">(optional)</span></h2>
+                            {!isEditing && experiences.length === 0 && (
+                                <p className="entry-value">No experience added yet — that's fine, you can add it any time.</p>
+                            )}
+
+                            {experiences.map((exp) => (
+                                <div className="entry-card" key={exp.id}>
+                                    <label>
+                                        Organization
+                                        {isEditing ? (
+                                            <input type="text" value={exp.organization} placeholder="e.g. Robotics Club" onChange={(event) => updateEntry(setExperiences, exp.id, "organization", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{exp.organization || "Organization not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Role or position
+                                        {isEditing ? (
+                                            <input type="text" value={exp.position} placeholder="e.g. Workshop Lead" onChange={(event) => updateEntry(setExperiences, exp.id, "position", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{exp.position || "Role not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Type
+                                        {isEditing ? (
+                                            <select value={exp.type} onChange={(event) => updateEntry(setExperiences, exp.id, "type", event.target.value)}>
+                                                <option value="work">Work</option>
+                                                <option value="internship">Internship</option>
+                                                <option value="volunteer">Volunteer</option>
+                                                <option value="academic">Academic</option>
+                                                <option value="research">Research</option>
+                                                <option value="other">Other</option>
+                                            </select>
+                                        ) : (
+                                            <p className="entry-value">{exp.type}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Started
+                                        {isEditing ? (
+                                            <input type="month" value={exp.startMonth} onChange={(event) => updateEntry(setExperiences, exp.id, "startMonth", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{exp.startMonth || "Not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Ended
+                                        {isEditing ? (
+                                            <>
+                                                <input type="month" value={exp.endMonth} disabled={exp.current} onChange={(event) => updateEntry(setExperiences, exp.id, "endMonth", event.target.value)} />
+                                                <label className="entry-current">
+                                                    <input type="checkbox" checked={exp.current} onChange={(event) => updateEntry(setExperiences, exp.id, "current", event.target.checked)} />
+                                                    {" "}This is ongoing
+                                                </label>
+                                            </>
+                                        ) : (
+                                            <p className="entry-value">{exp.current ? "Ongoing" : exp.endMonth || "Not provided"}</p>
+                                        )}
+                                    </label>
+
+                                    <label>
+                                        Description <span className="field-optional">(optional)</span>
+                                        {isEditing ? (
+                                            <textarea rows={2} value={exp.description} placeholder="What you did or learned." onChange={(event) => updateEntry(setExperiences, exp.id, "description", event.target.value)} />
+                                        ) : (
+                                            <p className="entry-value">{exp.description || "No description provided"}</p>
+                                        )}
+                                    </label>
+
+                                    {isEditing && (
+                                        <button type="button" onClick={() => removeEntry(setExperiences, exp.id)}>
+                                            Remove experience
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+
+                            {isEditing && (
+                                <button type="button" onClick={() => addEntry(setExperiences, { type: "work", organization: "", position: "", startMonth: "", endMonth: "", current: false, description: "" })}>
+                                    + Add experience
+                                </button>
+                            )}
+                        </section>
+
+                        <section className="account-section">
+                            <h2>Job Preferences <span className="field-optional">(optional)</span></h2>
 
                             {jobPreferences.map((job) => (
                                 <div className="entry-card" key={job.id}>

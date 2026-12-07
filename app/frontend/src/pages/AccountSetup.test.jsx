@@ -19,6 +19,7 @@ vi.mock("../lib/api", () => ({
     getToken: () => "token",
     saveAuth: vi.fn(),
     education: { add: educationAdd, update: educationUpdate, remove: vi.fn() },
+    experience: { add: vi.fn(), update: vi.fn(), remove: vi.fn() },
     skills: { add: vi.fn(), update: vi.fn(), remove: vi.fn() },
     certificates: { add: vi.fn(), update: vi.fn(), remove: vi.fn() },
     jobPreferences: { add: vi.fn(), update: vi.fn(), remove: vi.fn() },
@@ -48,7 +49,7 @@ const portfolio = {
             degree: "B.S.",
             major: "Mechanical Engineering",
             graduation_date: "2027-05-01",
-            coursework: [],
+            coursework: ["Thermodynamics"],
             start_date: null,
             gpa: null,
             is_expected: true,
@@ -97,6 +98,7 @@ describe("AccountSetup profile and education integrity", () => {
         expect(payload.degree).toBe("B.S.");
         expect(payload.major).toBe("Aerospace Engineering");
         expect(payload.graduation_date).toBe("2027-05-01");
+        expect(payload.coursework).toEqual(["Thermodynamics"]);
     });
 
     it("saves headline, bio and career interests with the profile", async () => {
