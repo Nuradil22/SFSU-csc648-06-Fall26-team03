@@ -105,6 +105,29 @@ def test_unconfigured_provider_is_not_recorded_as_actual_usage(client, auth, mon
     assert client.post('/career/chat', headers=auth, json={'message': 'Hello'}).status_code == 200
 
 
+def test_mock_provider_responses_do_not_consume_provider_quota(client, auth, monkeypatch):
+    """The offline assistant never calls a provider, so its chat and roadmap
+    rejections are recorded as not_attempted and must not exhaust the
+    provider-call budgets (previously a handful of mock roadmap rejections
+    burned the whole daily roadmap allowance)."""
+    _with_portfolio(client, auth)
+    monkeypatch.setattr(settings, 'ai_provider', 'mock')
+    monkeypatch.setattr(settings, 'ai_chat_messages_per_hour', 1)
+    monkeypatch.setattr(settings, 'ai_roadmap_generations_per_day', 1)
+    assert client.post('/career/chat', headers=auth, json={'message': 'Hello'}).status_code == 200
+    assert client.post('/career/chat', headers=auth, json={'message': 'Hello again'}).status_code == 200
+    auto = client.post('/career/roadmap/auto', headers=auth)
+    assert auto.status_code == 200, auto.text
+    assert auto.json()['status'] == 'unverified'
+    # A real provider call here would still be limited to 1/day.
+    second = client.post('/career/chat', headers=auth, json={'message': 'Generate a new roadmap'})
+    assert second.status_code == 200
+    assert _events() == [
+        ('chat', 'not_attempted'), ('chat', 'not_attempted'),
+        ('auto_roadmap', 'not_attempted'), ('chat_roadmap', 'not_attempted'),
+    ]
+
+
 @pytest.mark.parametrize('unavailable,code', [(True, 503), (False, 502)])
 def test_failed_guidance_attempt_is_counted_once_before_retry(client, auth, monkeypatch, unavailable, code):
     _with_portfolio(client, auth)

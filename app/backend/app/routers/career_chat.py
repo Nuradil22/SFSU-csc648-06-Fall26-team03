@@ -2154,11 +2154,11 @@ def generate_answer(message, payload, history, roadmap, pending=None, readiness=
         )
 
     if provider == "mock":
-        # No research, so never a roadmap: a roadmap request is reported as
-        # unverified, exactly like a researched one with no verified offering.
+        # The offline assistant never calls a provider, so its usage events are
+        # "not_attempted" and don't consume provider-call quota.
         if mode is not None:
-            return _answer(NOTE_MOCK_NO_ROADMAP, rejected_roadmap=True), "mock"
-        return _answer(make_mock_answer(message, payload)), "mock"
+            return _answer(NOTE_MOCK_NO_ROADMAP, rejected_roadmap=True, status="not_attempted"), "mock"
+        return _answer(make_mock_answer(message, payload), status="not_attempted"), "mock"
 
     if provider != "anthropic" or not settings.anthropic_api_key:
         raise AIResponseError(

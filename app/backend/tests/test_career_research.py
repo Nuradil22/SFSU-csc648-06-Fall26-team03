@@ -397,11 +397,12 @@ def test_chat_rate_limit_blocks_before_calling_the_ai(client, auth, fake, monkey
     assert len(fake.calls) == 2
 
 
-def test_roadmap_generation_limit_is_per_day_and_per_student(client, auth, monkeypatch):
+def test_roadmap_generation_limit_is_per_day_and_per_student(client, auth, research, monkeypatch):
     monkeypatch.setattr(settings, "ai_roadmap_generations_per_day", 1)
     other = signup(client, email="other-limit@sfsu.edu")
     _ready(client, auth)
     _ready(client, other)
+    research.script = [researched(educational_plan()), {}, researched(educational_plan())]
 
     assert client.post("/career/roadmap/auto", headers=auth).status_code == 200
     r = client.post("/career/chat", headers=auth, json={"message": "Make me a new roadmap"})
