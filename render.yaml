@@ -41,13 +41,13 @@ services:
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
-        value: gpt-5.1
+        value: gpt-4o-mini
       - key: OPENAI_WEB_SEARCH
         value: "true"
       - key: OPENAI_MAX_WEB_SEARCHES
         value: "2"
       - key: MODEL_COMPARE_PAIR
-        value: "openai:gpt-5.1,openai:gpt-4o-mini"
+        value: "openai:gpt-4o-mini,openai:gpt-4o"
       - key: RESOURCE_LINK_CHECK
         value: "true"
       - key: ANTHROPIC_API_KEY

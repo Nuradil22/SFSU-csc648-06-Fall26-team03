@@ -450,6 +450,16 @@ def test_requests_use_strict_schema_low_reasoning_and_output_caps(client, auth, 
     assert "LENGTH LIMITS" not in chat["instructions"]
 
 
+def test_non_reasoning_models_omit_the_reasoning_parameter(client, auth, fake, monkeypatch):
+    """Non-reasoning models (e.g. gpt-4o-mini) reject reasoning.effort, so the
+    request must not send it — otherwise every chat call 400s."""
+    monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
+    _ready(client, auth)
+    fake.script = [{}]
+    client.post("/career/chat", headers=auth, json={"message": "Hello"})
+    assert "reasoning" not in fake.calls[0]
+
+
 def test_reasoning_and_output_caps_are_configurable(client, auth, fake, monkeypatch):
     monkeypatch.setattr(settings, "openai_reasoning_effort", "minimal")
     monkeypatch.setattr(settings, "openai_max_output_tokens_roadmap", 8000)

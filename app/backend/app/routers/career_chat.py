@@ -1981,6 +1981,12 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
             "max_tool_calls": settings.openai_max_web_searches,
         }
 
+    # reasoning.effort exists only on reasoning models (gpt-5*/o-series); the
+    # configured model may be a non-reasoning one such as gpt-4o-mini, which
+    # rejects the parameter outright. Same gate as the comparison endpoint.
+    if settings.openai_model.lower().startswith(("gpt-5", "o1", "o3", "o4")):
+        options["reasoning"] = {"effort": settings.openai_reasoning_effort}
+
     # A cap is only a ceiling (billing is for tokens actually produced). Chats
     # with no roadmap to revise keep the smaller chat cap.
     max_output_tokens = (
@@ -1997,7 +2003,6 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
             instructions=system,
             input=messages,
             text={"format": type_to_text_format_param(AIChatResponse)},
-            reasoning={"effort": settings.openai_reasoning_effort},
             max_output_tokens=max_output_tokens,
             **options
         )
