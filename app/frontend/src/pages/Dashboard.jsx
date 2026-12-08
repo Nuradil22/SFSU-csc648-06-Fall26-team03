@@ -156,19 +156,19 @@ function Dashboard({ darkMode }) {
                             <div className="box dashboard-stat">
                                 <h2 className="box-header">Skills</h2>
                                 <p>{skills.length}</p>
-                                <Link to="/account/setup">Manage Skills</Link>
+                                <Link to="/account/setup?edit=1">Manage Skills</Link>
                             </div>
 
                             <div className="box dashboard-stat">
                                 <h2 className="box-header">Certificates</h2>
                                 <p>{certificates.length}</p>
-                                <Link to="/account/setup">Manage Certificates</Link>
+                                <Link to="/account/setup?edit=1">Manage Certificates</Link>
                             </div>
 
                             <div className="box dashboard-stat">
                                 <h2 className="box-header">Education</h2>
                                 <p>{education.length}</p>
-                                <Link to="/account/setup">Manage Education</Link>
+                                <Link to="/account/setup?edit=1">Manage Education</Link>
                             </div>
                         </section>
 
@@ -176,7 +176,7 @@ function Dashboard({ darkMode }) {
                         <section className="box dashboard-section">
                             <div className="dashboard-section-heading">
                                 <h2 className="box-header">Account Overview</h2>
-                                <Link to="/account/setup">Edit Account</Link>
+                                <Link to="/account/setup?edit=1">Edit Account</Link>
                             </div>
 
                             <div className="dashboard-profile-info">
@@ -214,7 +214,7 @@ function Dashboard({ darkMode }) {
                         <section className="box dashboard-section">
                             <div className="dashboard-section-heading">
                                 <h2 className="box-header">Education & Degrees</h2>
-                                <Link to="/account/setup">Edit</Link>
+                                <Link to="/account/setup?edit=1">Edit</Link>
                             </div>
 
                             {education.length === 0 ? (
@@ -239,7 +239,7 @@ function Dashboard({ darkMode }) {
                             <section className="box dashboard-section">
                                 <div className="dashboard-section-heading">
                                     <h2 className="box-header">My Skills</h2>
-                                    <Link to="/account/setup">Edit</Link>
+                                    <Link to="/account/setup?edit=1">Edit</Link>
                                 </div>
 
                                 {skills.length === 0 ? (
@@ -258,7 +258,7 @@ function Dashboard({ darkMode }) {
                             <section className="box dashboard-section">
                                 <div className="dashboard-section-heading">
                                     <h2 className="box-header">Certificates</h2>
-                                    <Link to="/account/setup">Edit</Link>
+                                    <Link to="/account/setup?edit=1">Edit</Link>
                                 </div>
 
                                 {certificates.length === 0 ? (
@@ -283,7 +283,7 @@ function Dashboard({ darkMode }) {
                         <section className="box dashboard-section">
                             <div className="dashboard-section-heading">
                                 <h2 className="box-header">Job Preferences</h2>
-                                <Link to="/account/setup">Edit Preferences</Link>
+                                <Link to="/account/setup?edit=1">Edit Preferences</Link>
                             </div>
 
                             {jobPreferences.length === 0 ? (

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AccountSetup from "./AccountSetup";
 
 const { getMyPortfolio, updateMyPortfolio, educationAdd, educationUpdate, enableSharing } = vi.hoisted(() => ({
@@ -60,7 +60,10 @@ const portfolio = {
 function renderPage(entry = "/account/setup") {
     return render(
         <MemoryRouter initialEntries={[entry]}>
-            <AccountSetup />
+            <Routes>
+                <Route path="/account/setup" element={<AccountSetup />} />
+                <Route path="/portfolio" element={<div data-testid="portfolio-page">portfolio</div>} />
+            </Routes>
         </MemoryRouter>
     );
 }
@@ -79,6 +82,46 @@ describe("AccountSetup profile and education integrity", () => {
         await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
         await waitFor(() => expect(screen.queryByRole("button", { name: "Edit Profile" })).not.toBeInTheDocument());
         expect(screen.getByRole("button", { name: /Save/ })).toBeInTheDocument();
+    });
+
+    it("returns to the portfolio after a successful save when opened from it", async () => {
+        renderPage({ pathname: "/account/setup", search: "?edit=1", state: { from: "/portfolio" } });
+        await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
+        await userEvent.click(await screen.findByRole("button", { name: /Save Profile/ }));
+        expect(await screen.findByTestId("portfolio-page")).toBeInTheDocument();
+    });
+
+    it("returns to read-only view and clears the edit flag after saving from Account", async () => {
+        renderPage("/account/setup?edit=1");
+        await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
+        await userEvent.click(await screen.findByRole("button", { name: /Save Profile/ }));
+        expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
+    });
+
+    it("Cancel from a portfolio visit returns to the portfolio without saving", async () => {
+        renderPage({ pathname: "/account/setup", search: "?edit=1", state: { from: "/portfolio" } });
+        await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
+        await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        expect(await screen.findByTestId("portfolio-page")).toBeInTheDocument();
+        expect(updateMyPortfolio).not.toHaveBeenCalled();
+    });
+
+    it("stays in the editor with error feedback when saving fails", async () => {
+        updateMyPortfolio.mockRejectedValueOnce(new Error("save failed"));
+        renderPage("/account/setup?edit=1");
+        await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
+        await userEvent.click(await screen.findByRole("button", { name: /Save Profile/ }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("save failed");
+        expect(screen.getByRole("button", { name: /Save Profile/ })).toBeInTheDocument();
+    });
+
+    it("enters edit mode from the in-page Edit Profile action", async () => {
+        renderPage();
+        await userEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
+        // The swap is deferred a tick so the click can't activate the newly
+        // rendered submit button under the cursor.
+        expect(await screen.findByRole("button", { name: /Save Profile/ })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     });
 
     it("shows read-only view for a completed profile without the edit flag", async () => {

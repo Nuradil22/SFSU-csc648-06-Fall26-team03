@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./AccountSetup.css";
 import { copyPortfolioLink } from "../lib/share";
 import {
@@ -134,8 +134,12 @@ async function syncSection(section, entries, savedEntries) {
 function AccountSetup({ darkMode }) {
     // ?edit=1 marks an intentional Edit Profile visit: keep the editor open
     // after the profile loads instead of snapping to read-only view.
-    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const routeState = useLocation().state;
+    const [searchParams, setSearchParams] = useSearchParams();
     const wantsEdit = searchParams.get("edit") === "1";
+    // Validated return target: only the portfolio page may pull the user back.
+    const returnTo = routeState?.from === "/portfolio" ? "/portfolio" : null;
     const [isEditing, setIsEditing] = useState(wantsEdit);
 
     // Profile photos aren't stored by the backend yet; initials are shown
@@ -231,6 +235,14 @@ function AccountSetup({ darkMode }) {
 
             await loadPortfolio();
             setStatus("Profile saved.");
+            // Completed the intent: portfolio visits return to the portfolio;
+            // account visits return to read-only view without the edit flag.
+            if (returnTo) {
+                navigate(returnTo);
+            } else {
+                setIsEditing(false);
+                if (wantsEdit) setSearchParams({}, { replace: true });
+            }
         } catch (err) {
             setStatus("");
             setError(err.message);
@@ -238,6 +250,13 @@ function AccountSetup({ darkMode }) {
             // doesn't add them twice. Keep the form open with the error showing.
             await getMyPortfolio().then((portfolio) => { applyPortfolio(portfolio); setIsEditing(true); }).catch(() => {});
         }
+    }
+
+    function enterEditMode() {
+        // Defer one tick: swapping this button for the Save submit button
+        // mid-click lets the browser activate the new button under the cursor,
+        // which fires a stray submit that immediately saves and exits edit mode.
+        setTimeout(() => setIsEditing(true), 0);
     }
 
     async function shareProfile() {
@@ -392,10 +411,21 @@ function AccountSetup({ darkMode }) {
                                 <button type="button" className="header-btn" onClick={() => { setStatus(""); setError(""); loadPortfolio(); }}>
                                     Discard Changes
                                 </button>
+
+                                <button type="button" className="header-btn" onClick={() => {
+                                    if (returnTo) {
+                                        navigate(returnTo);
+                                    } else {
+                                        setIsEditing(false);
+                                        if (wantsEdit) setSearchParams({}, { replace: true });
+                                    }
+                                }}>
+                                    Cancel
+                                </button>
                             </>
                         ) : (
                             <>
-                                <button type="button" className="header-btn" onClick={() => setIsEditing(true)}>
+                                <button type="button" className="header-btn" onClick={enterEditMode}>
                                     Edit Profile
                                 </button>
 

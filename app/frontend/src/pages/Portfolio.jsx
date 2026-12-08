@@ -129,7 +129,7 @@ function Portfolio ({ darkMode }){
                         {identity?.location && <p className="profile-location">{identity.location}</p>}
                     </div>
                     <div className="profile-actions">
-                        <Link to="/account/setup?edit=1" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
+                        <Link to="/account/setup?edit=1" state={{ from: "/portfolio" }} className="btn btn-secondary profile-edit-link">Edit Profile</Link>
                         <button type="button" className="btn btn-secondary" onClick={handleShare}>Share Portfolio</button>
                     </div>
                 </div>
