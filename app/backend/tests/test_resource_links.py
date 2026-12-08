@@ -177,6 +177,20 @@ def test_opening_model_composed_links_can_be_verified(client, auth, research, li
     assert links == [OK]
 
 
+def test_composed_links_off_academic_domains_are_never_fetched(client, auth, research, links):
+    """A model-composed URL outside the academic/provider allowlist is not
+    fetched at all (rebinding-safe direct-fetch policy)."""
+    _ready(client, auth)
+    research.script = [{
+        "output": [search_call(OK)],
+        "parsed": {"resources": [resource("Evi1", "https://attacker-controlled.example.com/x"),
+                               resource("Database Systems", OK)]},
+    }]
+    body = client.post("/career/chat", headers=auth, json={"message": "Any courses?"}).json()
+    assert "attacker-controlled.example.com" not in " ".join(links)
+    assert all("attacker" not in x["url"] for x in body["resources"])
+
+
 def test_blocked_domains_are_never_fetched_for_composed_links(client, auth, research, links):
     """Model-composed URLs on blocked domains are dropped without any fetch."""
     _ready(client, auth)

@@ -449,16 +449,45 @@ def check_links(urls) -> dict:
 
 _MAX_EXTRA_LINK_CHECKS = 15
 
+# Model-composed URLs (absent from the search tool's source list) are only
+# fetched on a curated academic/provider domain policy: the configured
+# openai_web_search_domains allowlist when set, otherwise these built-in
+# academic suffixes and established learning providers. An attacker cannot
+# rebind DNS for domains they do not control, which is what makes this the
+# rebinding mitigation for the direct-fetch path — it is NOT the public-IP
+# check (that still runs per request and per redirect hop).
+_EXTRA_FETCH_DOMAIN_SUFFIXES = (
+    ".edu", ".edu.au", ".edu.cn", ".edu.in", ".edu.sg", ".edu.tw",
+    ".ac.uk", ".ac.jp", ".ac.kr", ".ac.in", ".ac.nz", ".ac.th", ".ac.id",
+    ".edu.my", ".edu.pk", ".edu.co", ".edu.br", ".edu.vn",
+)
+_EXTRA_FETCH_PROVIDERS = (
+    "sfsu.edu", "ocw.mit.edu", "coursera.org", "edx.org", "udacity.com",
+    "nptel.ac.in", "khanacademy.org", "udemy.com", "pluralsight.com",
+    "openclassrooms.com", "comptia.org", "isc2.org", "aws.amazon.com",
+    "cloud.google.com", "learn.microsoft.com", "developer.mozilla.org",
+    "w3schools.com", "geeksforgeeks.org",
+)
+
+
+def _extra_fetch_allowed(host: str, domains) -> bool:
+    if domains:
+        return any(_on_domain(host, d) for d in domains)
+    return host.endswith(_EXTRA_FETCH_DOMAIN_SUFFIXES) or any(
+        _on_domain(host, d) for d in _EXTRA_FETCH_PROVIDERS
+    )
+
 
 def inspect_links(sources: dict, candidate_urls, domains=None) -> tuple[dict, dict]:
     """(sources without the recommended links that don't open,
     {url key: page HTML} for recommended pages that could be read).
 
     Some models answer with URLs they composed instead of the tool's
-    action.sources list; those recommended URLs are fetched too, and are
-    admitted as sources only when they open over valid HTTPS, pass the same
-    allowed/blocked domain rules, and are within the fetch cap. They still
-    need the same official-name evidence check as search-sourced links."""
+    action.sources list; those recommended URLs are fetched too, but only
+    on an approved academic/provider domain policy (_extra_fetch_allowed),
+    and admitted as sources only when they open over valid HTTPS within
+    the fetch cap. They still need the same official-name evidence check
+    as search-sourced links."""
     candidates = {}
     for url in candidate_urls or []:
         key = _url_key(url)
@@ -470,7 +499,7 @@ def inspect_links(sources: dict, candidate_urls, domains=None) -> tuple[dict, di
     blocked = blocked_domains()
     extra = {
         key for key in set(candidates) - set(sources)
-        if _host_allowed(key, domains)
+        if _extra_fetch_allowed(key[0], domains)
         and not any(_on_domain(key[0], domain) for domain in blocked)
     }
     if len(extra) > _MAX_EXTRA_LINK_CHECKS:
