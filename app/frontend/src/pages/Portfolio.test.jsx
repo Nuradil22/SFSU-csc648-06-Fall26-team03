@@ -57,7 +57,7 @@ describe("Portfolio profile header", () => {
     it("shows a prominent owner-only Edit Profile link", async () => {
         renderPortfolio();
         const link = await screen.findByRole("link", { name: "Edit Profile" });
-        expect(link).toHaveAttribute("href", "/account/setup");
+        expect(link).toHaveAttribute("href", "/account/setup?edit=1");
     });
 
     it("renders name, headline, education and skills", async () => {
@@ -78,6 +78,16 @@ describe("Portfolio profile header", () => {
         await userEvent.click(btn);
         expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/p/tok123"));
         expect(await screen.findByText("Link copied")).toBeInTheDocument();
+    });
+
+    it("does not publish a private portfolio without confirmation", async () => {
+        api.getPortfolioVisibility.mockResolvedValue({ is_public: false });
+        window.confirm = vi.fn(() => false);
+        renderPortfolio();
+        const btn = await screen.findByRole("button", { name: "Share Portfolio" });
+        await userEvent.click(btn);
+        expect(api.enableSharing).not.toHaveBeenCalled();
+        expect(await screen.findByText(/stays private/)).toBeInTheDocument();
     });
 
     it("handles an incomplete profile without empty sections", async () => {

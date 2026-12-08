@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import "./AccountSetup.css";
 import { copyPortfolioLink } from "../lib/share";
 import {
@@ -132,7 +132,11 @@ async function syncSection(section, entries, savedEntries) {
 }
 
 function AccountSetup({ darkMode }) {
-    const [isEditing, setIsEditing] = useState(true);
+    // ?edit=1 marks an intentional Edit Profile visit: keep the editor open
+    // after the profile loads instead of snapping to read-only view.
+    const [searchParams] = useSearchParams();
+    const wantsEdit = searchParams.get("edit") === "1";
+    const [isEditing, setIsEditing] = useState(wantsEdit);
 
     // Profile photos aren't stored by the backend yet; initials are shown
     // instead of a misleading local-only preview.
@@ -184,8 +188,8 @@ function AccountSetup({ darkMode }) {
         // Brand-new accounts (straight from sign-up) start in edit mode.
         const hasProfile = portfolio.location || portfolio.headline || portfolio.bio || portfolio.career_interests?.length
             || Object.values(SECTIONS).some((section) => portfolio[section.portfolioKey].length);
-        setIsEditing(!hasProfile);
-    }, []);
+        setIsEditing(wantsEdit || !hasProfile);
+    }, [wantsEdit]);
 
     const loadPortfolio = useCallback(
         () => getMyPortfolio().then(applyPortfolio).catch((err) => setError(err.message)),
@@ -240,6 +244,10 @@ function AccountSetup({ darkMode }) {
         setError("");
         try {
             const url = await copyPortfolioLink();
+            if (!url) {
+                setStatus("Sharing not enabled — your portfolio stays private.");
+                return;
+            }
             setShareUrl(url);
             setStatus("Link copied — share it with recruiters, employers and your network.");
         } catch (err) {

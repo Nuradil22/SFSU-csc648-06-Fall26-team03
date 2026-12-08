@@ -23,8 +23,8 @@ function Portfolio ({ darkMode }){
 
     async function handleShare() {
         try {
-            await copyPortfolioLink();
-            setShareStatus("Link copied");
+            const url = await copyPortfolioLink();
+            setShareStatus(url ? "Link copied" : "Sharing not enabled — portfolio stays private");
         } catch {
             setShareStatus("Couldn't copy — enable sharing in Account settings.");
         }
@@ -129,7 +129,7 @@ function Portfolio ({ darkMode }){
                         {identity?.location && <p className="profile-location">{identity.location}</p>}
                     </div>
                     <div className="profile-actions">
-                        <Link to="/account/setup" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
+                        <Link to="/account/setup?edit=1" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
                         <button type="button" className="btn btn-secondary" onClick={handleShare}>Share Portfolio</button>
                     </div>
                 </div>

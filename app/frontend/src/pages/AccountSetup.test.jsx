@@ -57,9 +57,9 @@ const portfolio = {
     ],
 };
 
-function renderPage() {
+function renderPage(entry = "/account/setup") {
     return render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[entry]}>
             <AccountSetup />
         </MemoryRouter>
     );
@@ -70,6 +70,20 @@ describe("AccountSetup profile and education integrity", () => {
         vi.clearAllMocks();
         getMyPortfolio.mockResolvedValue(portfolio);
         updateMyPortfolio.mockResolvedValue(portfolio);
+    });
+
+    it("keeps the editor open for a completed profile when edit=1 is requested", async () => {
+        renderPage("/account/setup?edit=1");
+        // The editor must stay mounted after the async profile load resolves —
+        // the reported defect flipped to read-only view a moment after opening.
+        await waitFor(() => expect(getMyPortfolio).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Edit Profile" })).not.toBeInTheDocument());
+        expect(screen.getByRole("button", { name: /Save/ })).toBeInTheDocument();
+    });
+
+    it("shows read-only view for a completed profile without the edit flag", async () => {
+        renderPage();
+        expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
     });
 
     it("shows degree and major as separate values, not flattened", async () => {
