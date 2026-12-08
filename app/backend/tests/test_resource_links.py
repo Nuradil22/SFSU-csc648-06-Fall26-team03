@@ -22,9 +22,15 @@ MOVED = "https://www.coursera.org/old-certificate"
 MOVED_TO = "https://www.coursera.org/professional-certificates/google-data-analytics"
 
 
+OK_BODY = ("<html><body><h1>Database Systems</h1>"
+           "<p>San Francisco State University course offering.</p></body></html>")
+
+
 def _routes(request: httpx.Request) -> httpx.Response:
     url = str(request.url)
-    if url == OK or url == MOVED_TO:
+    if url == OK:
+        return httpx.Response(200, text=OK_BODY)
+    if url == MOVED_TO:
         return httpx.Response(200)
     if url == GONE:
         return httpx.Response(404)
@@ -142,15 +148,47 @@ def test_unreachable_links_are_dropped_and_good_ones_kept(client, auth, research
     assert sorted(set(links)) == sorted({OK, GONE, BAD_TLS, REFUSES, MOVED, MOVED_TO})
 
 
-def test_links_not_in_the_search_are_never_checked_or_shown(client, auth, research, links):
+def test_links_not_in_the_search_are_checked_and_dropped_when_unreachable(
+        client, auth, research, links
+):
+    """A URL the model composed (not in the search's sources) is fetched like
+    any recommended link and dropped when it doesn't open — never shown."""
     _ready(client, auth)
     research.script = [{
         "output": [search_call(OK)],
-        "parsed": {"resources": [resource("Invented", "https://www.edx.org/invented")]},
+        "parsed": {"resources": [resource("Invented", GONE)]},
     }]
     body = client.post("/career/chat", headers=auth, json={"message": "Any courses?"}).json()
     assert body["resources"] == []
-    assert links == []  # nothing to check: the only recommendation wasn't a source
+    assert links == [GONE]
+
+
+def test_opening_model_composed_links_can_be_verified(client, auth, research, links):
+    """A recommended URL absent from action.sources that opens over HTTPS is
+    admitted as a source, then must pass the same official-name evidence
+    check as any search-sourced link."""
+    _ready(client, auth)
+    research.script = [{
+        "output": [search_call()],
+        "parsed": {"resources": [resource("Database Systems", OK, kind="course")]},
+    }]
+    body = client.post("/career/chat", headers=auth, json={"message": "Any courses?"}).json()
+    assert [x["url"] for x in body["resources"]] == [OK]
+    assert links == [OK]
+
+
+def test_blocked_domains_are_never_fetched_for_composed_links(client, auth, research, links):
+    """Model-composed URLs on blocked domains are dropped without any fetch."""
+    _ready(client, auth)
+    forum = "https://www.reddit.com/r/dataengineering/comments/o46wci"
+    research.script = [{
+        "output": [search_call(OK)],
+        "parsed": {"resources": [resource("Thread", forum, provider="Reddit"),
+                               resource("Database Systems", OK)]},
+    }]
+    body = client.post("/career/chat", headers=auth, json={"message": "Any courses?"}).json()
+    assert [(x["url"]) for x in body["resources"]] == [OK]
+    assert sorted(links) == [OK]  # the forum URL is never contacted
 
 
 def test_blocked_domains_are_never_sources(client, auth, research, links):

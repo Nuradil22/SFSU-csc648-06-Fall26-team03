@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, security
+from .. import models, rate_limit, schemas, security
 from ..database import get_db
 from ..deps import get_current_user
 
@@ -26,8 +26,9 @@ def _authenticate(db: Session, email: str, password: str) -> models.User:
 
 
 @router.post("/signup", response_model=schemas.Token, status_code=status.HTTP_201_CREATED)
-def signup(payload: schemas.UserCreate, db: Session = Depends(get_db)):
+def signup(payload: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
     """R1: register with name, email, password. Creates the user's empty portfolio too."""
+    rate_limit.check_source_limit(request)
     email = payload.email.lower()
     if db.query(models.User).filter(func.lower(models.User.email) == email).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
@@ -45,16 +46,26 @@ def signup(payload: schemas.UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=schemas.Token)
-def login(payload: schemas.UserLogin, db: Session = Depends(get_db)):
+def login(payload: schemas.UserLogin, request: Request, db: Session = Depends(get_db)):
     """R2.1–R2.3: log in with email and password (JSON body, used by the frontend)."""
-    return _issue_token(_authenticate(db, payload.email, payload.password), "Logged in successfully")
+    return _issue_token(_login_with_limits(request, payload.email, payload.password, db), "Logged in successfully")
 
 
 @router.post("/token", response_model=schemas.Token, include_in_schema=True)
-def login_form(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login_form(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     """Same as /auth/login but takes form data, so the Swagger UI "Authorize" button
     works. Put the email in the "username" field."""
-    return _issue_token(_authenticate(db, form.username, form.password), "Logged in successfully")
+    return _issue_token(_login_with_limits(request, form.username, form.password, db), "Logged in successfully")
+
+
+def _login_with_limits(request: Request, email: str, password: str, db: Session) -> models.User:
+    rate_limit.check_source_limit(request)
+    rate_limit.check_account_limit(email)
+    try:
+        return _authenticate(db, email, password)
+    except HTTPException:
+        rate_limit.record_account_failure(email)
+        raise
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

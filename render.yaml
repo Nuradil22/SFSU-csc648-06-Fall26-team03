@@ -45,7 +45,14 @@ services:
       - key: OPENAI_WEB_SEARCH
         value: "true"
       - key: OPENAI_MAX_WEB_SEARCHES
-        value: "2"
+        value: "3"
+      # Roadmap-only model. gpt-4o-mini/gpt-4o reliably fail the resource
+      # verifier (no proposal, or links the evidence check cannot confirm);
+      # gpt-5.4 produced verified roadmaps in qualification. Set to gpt-5.4
+      # in the dashboard once the OpenAI org's model access is confirmed;
+      # unset = falls back to OPENAI_MODEL (no behavior change).
+      - key: OPENAI_ROADMAP_MODEL
+        sync: false
       - key: MODEL_COMPARE_PAIR
         value: "openai:gpt-4o-mini,openai:gpt-4o"
       - key: RESOURCE_LINK_CHECK

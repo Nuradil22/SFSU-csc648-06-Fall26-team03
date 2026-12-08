@@ -447,26 +447,57 @@ def check_links(urls) -> dict:
         return dict(zip(urls, pool.map(one, urls)))
 
 
-def inspect_links(sources: dict, candidate_urls) -> tuple[dict, dict]:
+_MAX_EXTRA_LINK_CHECKS = 15
+
+
+def inspect_links(sources: dict, candidate_urls, domains=None) -> tuple[dict, dict]:
     """(sources without the recommended links that don't open,
-    {url key: page HTML} for recommended pages that could be read)."""
-    keys = {_url_key(url) for url in candidate_urls} & sources.keys()
-    if not settings.resource_link_check or not keys:
+    {url key: page HTML} for recommended pages that could be read).
+
+    Some models answer with URLs they composed instead of the tool's
+    action.sources list; those recommended URLs are fetched too, and are
+    admitted as sources only when they open over valid HTTPS, pass the same
+    allowed/blocked domain rules, and are within the fetch cap. They still
+    need the same official-name evidence check as search-sourced links."""
+    candidates = {}
+    for url in candidate_urls or []:
+        key = _url_key(url)
+        if key and key not in candidates:
+            candidates[key] = str(url).strip()
+
+    keys = set(candidates) & set(sources)
+    domains = research_domains() if domains is None else domains
+    blocked = blocked_domains()
+    extra = {
+        key for key in set(candidates) - set(sources)
+        if _host_allowed(key, domains)
+        and not any(_on_domain(key[0], domain) for domain in blocked)
+    }
+    if len(extra) > _MAX_EXTRA_LINK_CHECKS:
+        extra = set(sorted(extra)[:_MAX_EXTRA_LINK_CHECKS])
+
+    if not settings.resource_link_check or not (keys or extra):
         return sources, {}
 
-    results = fetch_pages(sources[key] for key in keys)
+    pool = {key: sources[key] for key in keys}
+    pool.update({key: candidates[key] for key in extra})
+    results = fetch_pages(pool.values())
     status = {url: result for url, (result, _page) in results.items()}
-    dropped = {key for key in keys if status.get(sources[key], LINK_UNAVAILABLE) in LINK_DROP}
+    dropped = {key for key in keys if status.get(pool[key], LINK_UNAVAILABLE) in LINK_DROP}
+    admitted = {key for key in extra if status.get(pool[key]) == LINK_OK}
     pages = {
-        key: results[sources[key]][1]
-        for key in keys
-        if sources[key] in results and results[sources[key]][1]
+        key: results[pool[key]][1]
+        for key in keys | admitted
+        if pool[key] in results and results[pool[key]][1]
     }
     logger.info(
-        "Resource link check: checked=%d dropped=%d blocked=%d pages_read=%d",
-        len(status), len(dropped), sum(r == LINK_BLOCKED for r in status.values()), len(pages)
+        "Resource link check: checked=%d dropped=%d admitted=%d blocked=%d pages_read=%d",
+        len(status), len(dropped), len(admitted),
+        sum(r == LINK_BLOCKED for r in status.values()), len(pages)
     )
-    return {key: url for key, url in sources.items() if key not in dropped}, pages
+    kept = {key: url for key, url in sources.items() if key not in dropped}
+    kept.update({key: pool[key] for key in admitted})
+    return kept, pages
 
 
 def drop_unreachable(sources: dict, candidate_urls) -> dict:
@@ -1981,10 +2012,16 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
             "max_tool_calls": settings.openai_max_web_searches,
         }
 
+    # Roadmap proposals/revisions may use a dedicated model; ordinary chat
+    # keeps openai_model. Empty openai_roadmap_model falls back to it.
+    model = (
+        settings.openai_roadmap_model or settings.openai_model
+    ) if (mode or revising) else settings.openai_model
+
     # reasoning.effort exists only on reasoning models (gpt-5*/o-series); the
     # configured model may be a non-reasoning one such as gpt-4o-mini, which
     # rejects the parameter outright. Same gate as the comparison endpoint.
-    if settings.openai_model.lower().startswith(("gpt-5", "o1", "o3", "o4")):
+    if model.lower().startswith(("gpt-5", "o1", "o3", "o4")):
         options["reasoning"] = {"effort": settings.openai_reasoning_effort}
 
     # A cap is only a ceiling (billing is for tokens actually produced). Chats
@@ -1999,7 +2036,7 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
     # known (and logged) even when the output is cut off or unusable.
     try:
         response = client.responses.create(
-            model=settings.openai_model,
+            model=model,
             instructions=system,
             input=messages,
             text={"format": type_to_text_format_param(AIChatResponse)},
@@ -2074,7 +2111,8 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
                 for milestone in goal.milestones
                 for item in milestone.resources
             ]
-        sources, pages = inspect_links(sources, recommended_urls(recommended, sources))
+        search_keys = set(sources)
+        sources, pages = inspect_links(sources, recommended_urls(recommended, sources), domains)
         # Evidence of each offering's official name: the pages just read and
         # the search's own titles for them (only for this request's sources).
         titles = citation_titles(response) if research else {}
@@ -2085,6 +2123,13 @@ def generate_openai_answer(message, payload, history, roadmap, pending=None, rea
         # Links the student already has may be kept in a revision.
         allowed = {**known_resource_urls(roadmap, pending), **sources}
         known = known_resources(roadmap, pending)
+        # Resources already stored as verified keep their stored form: a page
+        # fetched only because the model re-recommended it must not re-verify
+        # (and rename) them. A page the search itself returned still counts.
+        evidence = {
+            key: value for key, value in evidence.items()
+            if key in search_keys or key not in known
+        }
 
         proposal = None
         stats = {}

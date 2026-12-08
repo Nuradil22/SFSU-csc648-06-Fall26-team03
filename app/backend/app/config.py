@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_bucket: str = "careergps-media"
+    # Auth endpoint rate limiting (app.rate_limit): per-source requests and
+    # per-account failed logins inside one sliding window. In-memory only —
+    # see rate_limit.py for the single-worker caveat.
+    auth_rate_limit_per_source: int = 30
+    auth_rate_limit_per_account: int = 10
+    auth_rate_limit_window_seconds: int = 300
     max_image_mb: int = 10
     max_model_mb: int = 50
 
@@ -73,6 +79,11 @@ class Settings(BaseSettings):
     # OpenAI and rejected with a clear error.
     openai_max_output_tokens_chat: int = 3000
     openai_max_output_tokens_roadmap: int = 10000
+    # Optional dedicated model for roadmap proposals/revisions only. Empty =
+    # openai_model. Roadmap generation needs a model that reliably uses web
+    # search and emits verifiable citations; smaller chat models return
+    # proposals with no proposal or unverifiable links.
+    openai_roadmap_model: str = ""
 
     # Two-model comparison (/career/compare). Comma-separated "provider:model"
     # pair, e.g. "openai:gpt-5.1,anthropic:claude-opus-5-5". Empty: compare the
