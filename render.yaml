@@ -19,7 +19,7 @@ services:
       - key: ALGORITHM
         value: HS256
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
-        value: "1440"
+        value: "480"
       - key: ALLOWED_ORIGINS
         sync: false
       - key: FRONTEND_URL

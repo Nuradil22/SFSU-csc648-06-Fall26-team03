@@ -193,7 +193,7 @@ export default function ProjectEngagement({ projectId, selectedRevision = null }
                         disabled={busy}
                         aria-label="Write a comment"
                     />
-                    <button type="submit" disabled={busy || !draft.trim()}>
+                    <button type="submit" className="comment-submit" disabled={busy || !draft.trim()}>
                         {busy === "comment" ? "Posting…" : "Post comment"}
                     </button>
                 </form>
