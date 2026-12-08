@@ -72,18 +72,17 @@ function ProjectWorkspace({ darkMode }) {
             ? { to: `/p/${project.share_token}`, label: `View ${project.owner_name}'s portfolio` }
             : null;
 
-    // Contextual back control: only validated internal paths set by our own
-    // navigation may override the safe Explore fallback.
+    // Contextual back control: only the supported internal routes our own
+    // navigation provides may override the safe Explore fallback.
     const from = location.state?.from;
-    const isInternalReturn = typeof from === "string" && from.startsWith("/") && !from.startsWith("//");
+    const isInternalReturn = typeof from === "string" &&
+        /^\/(explore|portfolio|p\/[A-Za-z0-9_-]+)([?#].*)?$/.test(from);
     const backTarget = isInternalReturn ? from : "/explore";
     const backLabel = !isInternalReturn || from.startsWith("/explore")
         ? "Back to Explore"
         : from.startsWith("/portfolio")
             ? "Back to My Portfolio"
-            : from.startsWith("/p/")
-                ? "Back to Portfolio"
-                : "Back";
+            : "Back to Portfolio";
 
     return (
         <main>

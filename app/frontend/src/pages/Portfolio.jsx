@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import './portfolio.css';
 import Project from '../components/Projects/project';
 import { deleteProject, getCurrentUser, getMyPortfolio, getMyProjects, getToken, getPortfolioVisibility, setPortfolioVisibility } from '../lib/api';
+import { copyPortfolioLink } from '../lib/share';
 import { toProjectProps } from '../lib/projects';
 
 function Portfolio ({ darkMode }){
@@ -18,6 +19,16 @@ function Portfolio ({ darkMode }){
     const [savingVisibility, setSavingVisibility] = useState(false);
     const [visibilityError, setVisibilityError] = useState("");
     const [identity, setIdentity] = useState(null);
+    const [shareStatus, setShareStatus] = useState("");
+
+    async function handleShare() {
+        try {
+            await copyPortfolioLink();
+            setShareStatus("Link copied");
+        } catch {
+            setShareStatus("Couldn't copy — enable sharing in Account settings.");
+        }
+    }
 
     useEffect(() => {
         if (!isLoggedIn) return;
@@ -117,7 +128,10 @@ function Portfolio ({ darkMode }){
                         )}
                         {identity?.location && <p className="profile-location">{identity.location}</p>}
                     </div>
-                    <Link to="/account/setup" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
+                    <div className="profile-actions">
+                        <Link to="/account/setup" className="btn btn-secondary profile-edit-link">Edit Profile</Link>
+                        <button type="button" className="btn btn-secondary" onClick={handleShare}>Share Portfolio</button>
+                    </div>
                 </div>
                 {identity?.bio && <p className="profile-bio">{identity.bio}</p>}
                 {identity?.skills?.length > 0 && (
@@ -130,6 +144,7 @@ function Portfolio ({ darkMode }){
                 {identity?.career_interests?.length > 0 && (
                     <p className="profile-interests">Interested in: {identity.career_interests.join(", ")}</p>
                 )}
+                {shareStatus && <p className="share-feedback" role="status">{shareStatus}</p>}
             </header>
 
             <div className="portfolio-body">

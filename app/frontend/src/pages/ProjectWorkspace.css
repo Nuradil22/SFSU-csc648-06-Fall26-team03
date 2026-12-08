@@ -96,16 +96,37 @@
 }
 
 .workspace-back {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin: var(--space-3) 0 0 var(--page-pad);
-    color: var(--color-primary-text);
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.14);
+    color: #f4f9fd;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
-    opacity: 0.9;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .workspace-back:hover {
-    opacity: 1;
-    text-decoration: underline;
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.7);
+}
+
+.workspace-back:active {
+    background: rgba(255, 255, 255, 0.32);
+}
+
+.workspace-back:visited {
+    color: #f4f9fd;
+}
+
+.workspace-back:focus-visible {
+    outline: 2px solid #f4f9fd;
+    outline-offset: 2px;
 }

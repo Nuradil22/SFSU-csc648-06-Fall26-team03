@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./AccountSetup.css";
+import { copyPortfolioLink } from "../lib/share";
 import {
     certificates as certificatesApi,
     education as educationApi,
-    enableSharing,
     getMyPortfolio,
     getToken,
     jobPreferences as jobPreferencesApi,
@@ -239,15 +239,9 @@ function AccountSetup({ darkMode }) {
     async function shareProfile() {
         setError("");
         try {
-            const share = await enableSharing();
-            const url = `${window.location.origin}/p/${share.share_token}`;
+            const url = await copyPortfolioLink();
             setShareUrl(url);
-            try {
-                await navigator.clipboard.writeText(url);
-                setStatus("Share link copied to clipboard.");
-            } catch {
-                setStatus("Share link created — copy it below.");
-            }
+            setStatus("Link copied — share it with recruiters, employers and your network.");
         } catch (err) {
             setError(err.message);
         }
@@ -409,7 +403,20 @@ function AccountSetup({ darkMode }) {
                     <div className="account-status" role="status">
                         {status && <p className="alert alert-success">{status}</p>}
                         {error && <p className="alert alert-error" role="alert">{error}</p>}
-                        {shareUrl && <p>Your public portfolio: <a href={shareUrl}>{shareUrl}</a></p>}
+                                                {shareUrl && (
+                            <div className="share-section">
+                                <h3 className="share-title">Share your portfolio</h3>
+                                <p className="share-hint">Showcase your work to recruiters, employers and your network.</p>
+                                <div className="share-actions">
+                                    <button type="button" className="btn btn-secondary btn-small" onClick={shareProfile}>
+                                        Copy portfolio link
+                                    </button>
+                                    <Link className="btn btn-secondary btn-small" to={new URL(shareUrl).pathname}>
+                                        View public portfolio
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 

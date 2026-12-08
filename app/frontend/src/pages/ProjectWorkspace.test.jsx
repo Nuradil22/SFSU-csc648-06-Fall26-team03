@@ -147,6 +147,12 @@ describe("ProjectWorkspace", () => {
         expect(await screen.findByRole("link", { name: /Back to Explore/ })).toHaveAttribute("href", "/explore");
     });
 
+    it("rejects unsupported internal return paths", async () => {
+        getProject.mockResolvedValue(project);
+        renderWorkspace({ pathname: "/projects/7", state: { from: "/account/setup" } });
+        expect(await screen.findByRole("link", { name: /Back to Explore/ })).toHaveAttribute("href", "/explore");
+    });
+
     it("renders a conventional project without a model", async () => {
         getProject.mockResolvedValue({ ...project, model_3d: null });
         renderWorkspace();

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Portfolio from "./Portfolio";
 
@@ -10,6 +11,7 @@ const api = vi.hoisted(() => ({
     setPortfolioVisibility: vi.fn(),
     deleteProject: vi.fn(),
     getToken: vi.fn(() => "tok"),
+    enableSharing: vi.fn(() => Promise.resolve({ share_token: "tok123", share_url: "http://x/p/tok123" })),
     getCurrentUser: vi.fn(() => ({ id: 1, name: "Maya Chen" })),
 }));
 
@@ -66,6 +68,16 @@ describe("Portfolio profile header", () => {
         expect(screen.getByText(/San Francisco State University/)).toHaveTextContent("BS, Mechanical Engineering");
         expect(screen.getByText(/Expected/)).toBeInTheDocument();
         expect(screen.getByText("CAD Design")).toBeInTheDocument();
+    });
+
+    it("copies the share link and shows accessible feedback", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        Object.assign(navigator, { clipboard: { writeText } });
+        renderPortfolio();
+        const btn = await screen.findByRole("button", { name: "Share Portfolio" });
+        await userEvent.click(btn);
+        expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/p/tok123"));
+        expect(await screen.findByText("Link copied")).toBeInTheDocument();
     });
 
     it("handles an incomplete profile without empty sections", async () => {
